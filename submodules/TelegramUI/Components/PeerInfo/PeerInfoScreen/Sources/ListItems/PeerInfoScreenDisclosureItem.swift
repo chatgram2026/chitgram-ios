@@ -51,6 +51,8 @@ final class PeerInfoScreenDisclosureItem: PeerInfoScreenItem {
     let additionalBadgeLabel: String?
     let additionalBadgeIcon: UIImage?
     let text: String
+    // Chitgram: a line under the title (Android's Chitgram rows in Settings carry one).
+    let chitgramSubtitle: String?
     let titleColor: UIColor?
     let icon: UIImage?
     let iconSignal: Signal<UIImage?, NoError>?
@@ -58,13 +60,14 @@ final class PeerInfoScreenDisclosureItem: PeerInfoScreenItem {
     let longPressDuration: TimeInterval
     let longPressAction: (() -> Void)?
     let action: (() -> Void)?
-    
-    init(id: AnyHashable, label: Label = .none, additionalBadgeLabel: String? = nil, additionalBadgeIcon: UIImage? = nil, text: String, titleColor: UIColor? = nil, icon: UIImage? = nil, iconSignal: Signal<UIImage?, NoError>? = nil, hasArrow: Bool = true, longPressDuration: TimeInterval = 0.0, longPressAction: (() -> Void)? = nil, action: (() -> Void)?) {
+
+    init(id: AnyHashable, label: Label = .none, additionalBadgeLabel: String? = nil, additionalBadgeIcon: UIImage? = nil, text: String, chitgramSubtitle: String? = nil, titleColor: UIColor? = nil, icon: UIImage? = nil, iconSignal: Signal<UIImage?, NoError>? = nil, hasArrow: Bool = true, longPressDuration: TimeInterval = 0.0, longPressAction: (() -> Void)? = nil, action: (() -> Void)?) {
         self.id = id
         self.label = label
         self.additionalBadgeLabel = additionalBadgeLabel
         self.additionalBadgeIcon = additionalBadgeIcon
         self.text = text
+        self.chitgramSubtitle = chitgramSubtitle
         self.titleColor = titleColor
         self.icon = icon
         self.iconSignal = iconSignal
@@ -88,6 +91,7 @@ private final class PeerInfoScreenDisclosureItemNode: PeerInfoScreenItemNode {
     private var additionalLabelNode: ImmediateTextNode?
     private var additionalLabelBadgeNode: ASImageNode?
     private let textNode: ImmediateTextNode
+    private var chitgramSubtitleNode: ImmediateTextNode?
     private let arrowNode: ASImageNode
     private let bottomSeparatorNode: ASDisplayNode
     private let activateArea: AccessibilityAreaNode
@@ -223,8 +227,31 @@ private final class PeerInfoScreenDisclosureItemNode: PeerInfoScreenItemNode {
         }
         let labelSize = self.labelNode.updateLayout(CGSize(width: labelConstrainWidth, height: .greatestFiniteMagnitude))
         
-        let height = textSize.height + 32.0
-        let textFrame = CGRect(origin: CGPoint(x: leftInset, y: floorToScreenPixels((height - textSize.height) / 2.0)), size: textSize)        
+        // Chitgram: with a subtitle the title moves up and the line sits under it.
+        var chitgramSubtitleSize: CGSize?
+        if let subtitle = item.chitgramSubtitle, !subtitle.isEmpty {
+            let subtitleNode: ImmediateTextNode
+            if let current = self.chitgramSubtitleNode {
+                subtitleNode = current
+            } else {
+                subtitleNode = ImmediateTextNode()
+                subtitleNode.displaysAsynchronously = false
+                subtitleNode.isUserInteractionEnabled = false
+                subtitleNode.maximumNumberOfLines = 2
+                self.chitgramSubtitleNode = subtitleNode
+                self.addSubnode(subtitleNode)
+            }
+            subtitleNode.attributedText = NSAttributedString(string: subtitle, font: Font.regular(floor(presentationData.listsFontSize.itemListBaseFontSize * 13.0 / 17.0)), textColor: presentationData.theme.list.itemSecondaryTextColor)
+            chitgramSubtitleSize = subtitleNode.updateLayout(CGSize(width: width - (leftInset + rightInset), height: .greatestFiniteMagnitude))
+        } else if let subtitleNode = self.chitgramSubtitleNode {
+            self.chitgramSubtitleNode = nil
+            subtitleNode.removeFromSupernode()
+        }
+        let height = chitgramSubtitleSize.map { textSize.height + 2.0 + $0.height + 22.0 } ?? (textSize.height + 32.0)
+        let textFrame = CGRect(origin: CGPoint(x: leftInset, y: chitgramSubtitleSize != nil ? 11.0 : floorToScreenPixels((height - textSize.height) / 2.0)), size: textSize)
+        if let subtitleNode = self.chitgramSubtitleNode, let chitgramSubtitleSize {
+            subtitleNode.frame = CGRect(origin: CGPoint(x: leftInset, y: textFrame.maxY + 2.0), size: chitgramSubtitleSize)
+        }
         
         if item.icon != nil || item.iconSignal != nil {
             if self.iconNode.supernode == nil {

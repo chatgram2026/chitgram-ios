@@ -100,13 +100,15 @@ private enum NovagramEntry: ItemListNodeEntry {
     // Chitgram: a switch of Android's kept in Chitgram's store (synced with Android): theme, stable id, key, title,
     // text, value. `chitgramAndroidPlace` puts each in its Android section (ghost: Privacy; 230…: confirmations).
     case chitgramSwitch(PresentationTheme, Int32, String, String, String, Bool)
-    // Chitgram: the header of one of Android's sections (its index in `chitgramAndroidSectionTitles`, its title).
+    // Chitgram: the header of one of Android's sections (its index in `chitgramAndroidSections`, its title).
     case chitgramHeader(Int32, String)
     // Chitgram: "Clear saved history" with the size it takes (Android FenixSettings HISTORY_CLEAR).
     case chitgramClearHistory(PresentationTheme, String, String)
     // Chitgram: a row of Android's that opens a screen (id, title, label), and a footer under Android's section.
     case chitgramAction(PresentationTheme, Int32, String, String)
     case chitgramFooter(Int32, String)
+    // Chitgram: a row of the first page opening one of Android's five sections (FenixSettings.section).
+    case chitgramPage(PresentationTheme, Int32, String, String)
     // Chitgram: the keyword watch (Android: Chitgram settings, "Keyword watch").
     case keywordWatch(PresentationTheme, String)
     case messagingFooter(PresentationTheme, String)
@@ -213,7 +215,9 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .chitgramHeader(index, _):
             return chitgramAndroidSectionId(index)
         case .chitgramClearHistory:
-            return chitgramAndroidSectionId(1)
+            return chitgramAndroidSectionId(3)
+        case .chitgramPage:
+            return chitgramAndroidSectionId(14)
         case .chitgramAction:
             return NovagramSection.features.rawValue
         case let .chitgramFooter(index, _):
@@ -259,6 +263,8 @@ private enum NovagramEntry: ItemListNodeEntry {
             return id
         case let .chitgramFooter(index, _):
             return 450 + index
+        case let .chitgramPage(_, page, _, _):
+            return 480 + page
         // Chat
         case .chatHeader:                return 0
         case .calls:                     return 1
@@ -373,11 +379,13 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .chitgramHeader(index, _):
             return chitgramAndroidOrder(index, 0)
         case .chitgramClearHistory:
-            return chitgramAndroidOrder(1, 24)
+            return chitgramAndroidOrder(3, 24)
         case let .chitgramAction(_, id, _, _):
             return 99_000 + Int(id)
         case let .chitgramFooter(index, _):
             return chitgramAndroidOrder(index, 900)
+        case let .chitgramPage(_, page, _, _):
+            return chitgramAndroidOrder(14, Int(page) * 10)
         case .callDataSaving:
             return 97 * 10 + 5
         case .callRecording:
@@ -410,6 +418,8 @@ private enum NovagramEntry: ItemListNodeEntry {
             if case let .chitgramAction(rhsTheme, rhsId, rhsTitle, rhsLabel) = rhs, lhsTheme === rhsTheme, lhsId == rhsId, lhsTitle == rhsTitle, lhsLabel == rhsLabel { return true } else { return false }
         case let .chitgramFooter(lhsIndex, lhsText):
             if case let .chitgramFooter(rhsIndex, rhsText) = rhs, lhsIndex == rhsIndex, lhsText == rhsText { return true } else { return false }
+        case let .chitgramPage(lhsTheme, lhsPage, lhsTitle, lhsSubtitle):
+            if case let .chitgramPage(rhsTheme, rhsPage, rhsTitle, rhsSubtitle) = rhs, lhsTheme === rhsTheme, lhsPage == rhsPage, lhsTitle == rhsTitle, lhsSubtitle == rhsSubtitle { return true } else { return false }
         case let .chatHeader(lhsText):
             if case let .chatHeader(rhsText) = rhs, lhsText == rhsText { return true } else { return false }
         case let .calls(lhsTheme, lhsTitle):
@@ -697,6 +707,10 @@ private enum NovagramEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: novagramSettingsIcon(systemName: "trash.fill", color: .gray), title: title, label: label, sectionId: self.section, style: .blocks, action: {
                 arguments.openClearSavedHistory()
             }, tag: self.novagramTag)
+        case let .chitgramPage(_, page, title, subtitle):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: chitgramPageIcon(page), title: title, label: subtitle, labelStyle: .multilineDetailText, sectionId: self.section, style: .blocks, action: {
+                arguments.openChitgramPage(page)
+            }, tag: ChitgramSettingsPageTag(page: page))
         // ─── ACCOUNTLAR ───
         case let .accountsHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
@@ -1657,14 +1671,14 @@ private func sttSupportedLanguages() -> [(String, String)] {
     ]
 }
 
-private func novagramSettingsEntries(presentationData: PresentationData, state: NovagramSettingsState, carPlayStatus: NovagramCarPlayStatus, callDataSaving: Bool, chitgramHistorySize: String = "\u{2026}") -> [NovagramEntry] {
+/// Chitgram: `page` keeps only that page's rows (nil: every row, to find the page holding a linked row).
+private func novagramSettingsEntries(presentationData: PresentationData, state: NovagramSettingsState, carPlayStatus: NovagramCarPlayStatus, callDataSaving: Bool, chitgramHistorySize: String = "\u{2026}", page: ChitgramSettingsPage?) -> [NovagramEntry] {
     var entries: [NovagramEntry] = []
     let l10n = NovagramL10n(presentationData.strings)
     // Resolved once at entry-build time; used by local string namespaces throughout.
     let langCode = NovagramL10n.languageKey(for: presentationData.strings)
 
-    // ─── ABOUT NOVAGRAMPRO ───
-    entries.append(.aboutRow(presentationData.theme, l10n.about_rowTitle))
+    // Chitgram: no About row here: Android has it in the Settings tab only (Settings › Chitgram › About).
 
     // ─── ACCOUNTS (Novagram multi-account) ───
     entries.append(.accountsHeader(l10n.accounts_sectionHeader))
@@ -1866,7 +1880,7 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     // Chitgram: Android's voice changer, for voice messages and for calls.
     entries.append(.chitgramAction(presentationData.theme, 250, ChitgramStrings.get(831), ChitgramVoiceChanger.messages.title()))
     entries.append(.chitgramAction(presentationData.theme, 251, ChitgramStrings.get(833), ChitgramVoiceChanger.calls.title()))
-    entries.append(.chitgramFooter(6, ChitgramStrings.get(832)))
+    entries.append(.chitgramFooter(10, ChitgramStrings.get(832)))
     // Chitgram: Android's Notifications section (ChatSounds). Telegram for iPhone's own chat sounds are already this
     // app's, so only the vibration and the silencing are here.
     entries.append(.chitgramAction(presentationData.theme, 252, ChitgramStrings.get(883), ChitgramChatVibration.currentTitle()))
@@ -1875,18 +1889,120 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     entries.append(.chitgramAction(presentationData.theme, 253, ChitgramStrings.get(860), ""))
     entries.append(.chitgramAction(presentationData.theme, 254, ChitgramStrings.get(861), ""))
 
-    // Chitgram: Android's layout (FenixSettings): its sections first, under its headers; Novagram's other rows
-    // follow in their own sections.
-    entries = chitgramAndroidLayout(entries)
+    // Chitgram: the first page's rows, one per section (Android 1.0.18 FenixSettings.fillMain).
+    for section in ChitgramSettingsPage.sections {
+        entries.append(.chitgramPage(presentationData.theme, section.rawValue, ChitgramStrings.get(section.titleId), ChitgramStrings.get(section.subtitleId)))
+    }
+
+    // Chitgram: Android's layout (FenixSettings): the page's rows only, Android's sections first, under its headers;
+    // Novagram's other rows follow in their own sections.
+    entries = chitgramAndroidLayout(entries, page: page)
 
     // ItemListController entries should arrive in stableId order to avoid an
     // assertion. Section visual order is controlled by stableId numbering.
     return entries.sorted()
 }
 
-/// Chitgram: the sections of Android's Chitgram settings screen (FenixSettings), in its order, by their titles' ids.
-/// A section with no row here (the voice changer, the message field) gets no header.
-private let chitgramAndroidSectionTitles: [Int] = [135, 234, 237, 228, 244, 190, 810, 353, 380, 240, 262, 269, 880, 318, 356]
+/// Chitgram: the pages of Chitgram settings, as Android 1.0.18 has them (FenixSettings: a short first page, `fillMain`,
+/// and five sections, `fillPrivacy` ... `fillNotify`).
+public enum ChitgramSettingsPage: Int32 {
+    case main = 0
+    case privacy = 1
+    case messages = 2
+    case look = 3
+    case voice = 4
+    case notify = 5
+
+    /// The sections the first page opens, in its order.
+    static let sections: [ChitgramSettingsPage] = [.privacy, .messages, .look, .voice, .notify]
+
+    /// The page's title, also its row's title on the first page.
+    var titleId: Int {
+        switch self {
+        case .main:
+            return 877
+        case .privacy:
+            return 244
+        case .messages:
+            return 234
+        case .look:
+            return 942
+        case .voice:
+            return 943
+        case .notify:
+            return 880
+        }
+    }
+
+    /// The line under the section's row on the first page: what is inside.
+    var subtitleId: Int {
+        switch self {
+        case .main:
+            return 952
+        case .privacy:
+            return 944
+        case .messages:
+            return 945
+        case .look:
+            return 946
+        case .voice:
+            return 947
+        case .notify:
+            return 948
+        }
+    }
+}
+
+/// Chitgram: marks a section row of the first page, for the tour.
+struct ChitgramSettingsPageTag: ItemListItemTag, Equatable {
+    let page: Int32
+
+    func isEqual(to other: ItemListItemTag) -> Bool {
+        guard let other = other as? ChitgramSettingsPageTag else {
+            return false
+        }
+        return self.page == other.page
+    }
+}
+
+/// Chitgram: a section row's icon, Android's glyph and colour in Telegram's Settings look (FenixSettings.fillMain).
+private func chitgramPageIcon(_ page: Int32) -> UIImage? {
+    switch ChitgramSettingsPage(rawValue: page) {
+    case .privacy?:
+        return novagramSettingsIcon(systemName: "eye.slash.fill", color: .gray)
+    case .messages?:
+        return novagramSettingsIcon(systemName: "bubble.left.fill", color: .blue)
+    case .look?:
+        return novagramSettingsIcon(systemName: "folder.fill", color: .orange)
+    case .voice?:
+        return novagramSettingsIcon(systemName: "waveform", color: .lightBlue)
+    case .notify?:
+        return novagramSettingsIcon(systemName: "bell.fill", color: .red)
+    case .main?, nil:
+        return nil
+    }
+}
+
+/// Chitgram: the sections of Android's Chitgram settings, in its order, each with its header's title id (nil: no
+/// header) and its page.
+private let chitgramAndroidSections: [(titleId: Int?, page: ChitgramSettingsPage)] = [
+    (244, .privacy),    // 0  Maxfiylik: ghost, the ghost button, chat lock
+    (135, .privacy),    // 1  Stories
+    (318, .privacy),    // 2  Security
+    (234, .messages),   // 3  Messages: edited and deleted messages kept
+    (228, .messages),   // 4  Auto answer
+    (190, .messages),   // 5  Confirmation dialogs
+    (237, .messages),   // 6  Download
+    (380, .messages),   // 7  Message field
+    (955, .look),       // 8  Chat list
+    (954, .look),       // 9  Channels and groups
+    (810, .voice),      // 10 Voice changer
+    (353, .voice),      // 11 Round video
+    (880, .notify),     // 12 Notifications
+    (269, .notify),     // 13 Message reminder
+    (nil, .main),       // 14 The five sections
+    (nil, .main)        // 15 Rate, Feedback
+]
 
 private func chitgramAndroidSectionId(_ index: Int32) -> ItemListSectionId {
     return 100 + index
@@ -1901,107 +2017,105 @@ private func chitgramAndroidOrder(_ index: Int32, _ rank: Int) -> Int {
 private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListSectionId, order: Int)? {
     let place: (index: Int32, rank: Int)?
     switch entry {
-    // Stories: anonymous viewing, the stories panel, saving stories.
-    case let .chitgramSwitch(_, id, _, _, _, _) where id == 214:
-        place = (0, 10)
-    case .showStories:
-        place = (0, 20)
-    case .storyUnlockEnabled:
-        place = (0, 30)
-    // Messages: edited and deleted messages kept.
-    case .editedHistoryEnabled:
-        place = (1, 10)
-    case .deletedMessages:
-        place = (1, 20)
-    case let .chitgramSwitch(_, id, _, _, _, _) where id == 240:
-        place = (1, 22)
-    case .showViewFirstMessage:
-        place = (1, 30)
-    // Download.
-    case .autoDownloadDisabled:
-        place = (2, 10)
-    // Auto answer.
-    case .autoAnswer:
-        place = (3, 10)
-    case .autoAnswerText:
-        place = (3, 20)
-    case .keywordWatch:
-        place = (3, 30)
     // Privacy: the ghost switches, the ghost button, chat lock.
     case let .chitgramSwitch(_, id, _, _, _, _) where id >= 210 && id <= 213:
-        place = (4, Int(id - 209) * 10)
+        place = (0, Int(id - 209) * 10)
     case .showGhostMode:
-        place = (4, 50)
+        place = (0, 50)
     case .chatLockMasterEnabled:
-        place = (4, 60)
+        place = (0, 60)
+    // Stories: anonymous viewing, the stories panel, saving stories.
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 214:
+        place = (1, 10)
+    case .showStories:
+        place = (1, 20)
+    case .storyUnlockEnabled:
+        place = (1, 30)
+    // Security.
+    case .blockForeignUsers:
+        place = (2, 10)
+    // Messages: edited and deleted messages kept (the clear row is at 24).
+    case .editedHistoryEnabled:
+        place = (3, 10)
+    case .deletedMessages:
+        place = (3, 20)
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 240:
+        place = (3, 22)
+    case .showViewFirstMessage:
+        place = (3, 30)
+    // Auto answer.
+    case .autoAnswer:
+        place = (4, 10)
+    case .autoAnswerText:
+        place = (4, 20)
+    case .keywordWatch:
+        place = (4, 30)
     // Confirmation dialogs.
     case let .chitgramSwitch(_, id, _, _, _, _) where id >= 230 && id <= 232:
         place = (5, Int(id - 229) * 10)
     case .sendConfirmEnabled:
         place = (5, 40)
-    // Voice changer.
-    case let .chitgramAction(_, id, _, _) where id == 250:
+    // Download.
+    case .autoDownloadDisabled:
         place = (6, 10)
-    case let .chitgramAction(_, id, _, _) where id == 251:
-        place = (6, 20)
-    case let .chitgramFooter(index, _):
-        place = (index, 900)
     // Message field: the composer mic.
     case let .chitgramSwitch(_, id, _, _, _, _) where id == 243:
+        place = (7, 10)
+    // Chat list: folders, the tab bar, the avatar, seconds.
+    case .folderStyle:
         place = (8, 10)
+    case .hideFolders:
+        place = (8, 20)
+    case .tabBarEditor:
+        place = (8, 30)
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 241:
+        place = (8, 35)
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 242:
+        place = (8, 36)
+    case .addRecommendedFolders:
+        place = (8, 50)
+    case .foldersPrompt:
+        place = (8, 60)
+    // Channels and groups: admin folders, join requests.
+    case .adminFolders:
+        place = (9, 10)
+    case .autoAcceptRequests:
+        place = (9, 20)
+    case .autoAcceptChats:
+        place = (9, 25)
+    case .channelHistoryButton:
+        place = (9, 30)
+    // Voice changer.
+    case let .chitgramAction(_, id, _, _) where id == 250:
+        place = (10, 10)
+    case let .chitgramAction(_, id, _, _) where id == 251:
+        place = (10, 20)
+    case let .chitgramFooter(index, _):
+        place = (index, 900)
     // Round video.
     case .longPressCameraSelection:
-        place = (7, 10)
-    case .roundVideoFromGallery:
-        place = (7, 20)
-    // Folders and the tab bar.
-    case .folderStyle:
-        place = (9, 10)
-    case .hideFolders:
-        place = (9, 20)
-    case .tabBarEditor:
-        place = (9, 30)
-    case let .chitgramSwitch(_, id, _, _, _, _) where id == 241:
-        place = (9, 35)
-    case let .chitgramSwitch(_, id, _, _, _, _) where id == 242:
-        place = (9, 36)
-    case .adminFolders:
-        place = (9, 40)
-    case .addRecommendedFolders:
-        place = (9, 50)
-    case .foldersPrompt:
-        place = (9, 60)
-    // Channels: join requests.
-    case .autoAcceptRequests:
-        place = (10, 10)
-    case .autoAcceptChats:
-        place = (10, 20)
-    case .channelHistoryButton:
-        place = (10, 30)
-    // Message reminder.
-    case .reminderEnabled:
         place = (11, 10)
-    case .reminderTime:
+    case .roundVideoFromGallery:
         place = (11, 20)
-    case .reminderSound:
-        place = (11, 30)
-    case .reminderFooter:
-        place = (11, 900)
     // Notifications (Android ChatSounds): vibration in the open chat, silence non-contacts.
     case let .chitgramAction(_, id, _, _) where id == 252:
         place = (12, 10)
     case let .chitgramSwitch(_, id, _, _, _, _) where id == 245:
         place = (12, 20)
-    // Security.
-    case .blockForeignUsers:
+    // Message reminder.
+    case .reminderEnabled:
         place = (13, 10)
-    // Support: Rate Chitgram, Send feedback (Android), then About.
+    case .reminderTime:
+        place = (13, 20)
+    case .reminderSound:
+        place = (13, 30)
+    case .reminderFooter:
+        place = (13, 900)
+    // First page, last block: Rate Chitgram, Send feedback.
     case let .chitgramAction(_, id, _, _) where id == 253:
-        place = (14, 10)
+        place = (15, 10)
     case let .chitgramAction(_, id, _, _) where id == 254:
-        place = (14, 20)
-    case .aboutRow:
-        place = (14, 30)
+        place = (15, 20)
     default:
         place = nil
     }
@@ -2009,6 +2123,40 @@ private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListS
         return nil
     }
     return (chitgramAndroidSectionId(place.index), chitgramAndroidOrder(place.index, place.rank))
+}
+
+/// Chitgram: the page a row is on. Android's rows follow their section; Novagram's own rows go to the page of the
+/// same subject, after Android's.
+private func chitgramPageOf(_ entry: NovagramEntry) -> ChitgramSettingsPage {
+    let section = entry.section
+    let firstAndroidSection = chitgramAndroidSectionId(0)
+    if section >= firstAndroidSection && Int(section - firstAndroidSection) < chitgramAndroidSections.count {
+        return chitgramAndroidSections[Int(section - firstAndroidSection)].page
+    }
+    switch entry {
+    case .callRecording:
+        return .voice
+    case .shareNovagramProLink:
+        return .main
+    case .translateChatsUnlock:
+        return .messages
+    default:
+        break
+    }
+    switch NovagramSection(rawValue: section) {
+    case .chat?, .messaging?, .stt?:
+        return .messages
+    case .interface?, .appearance?, .features?:
+        return .look
+    case .protection?, .chatLock?, .secretVault?:
+        return .privacy
+    case .carPlay?:
+        return .voice
+    case .reminder?:
+        return .notify
+    case .accounts?, .developer?, nil:
+        return .main
+    }
 }
 
 /// A Novagram section's header or footer.
@@ -2024,9 +2172,10 @@ private func chitgramIsNovagramDecoration(_ entry: NovagramEntry) -> Bool {
     }
 }
 
-/// Android's headers over the sections that have rows, and no header or footer over a Novagram section whose rows
-/// all moved to Android's.
-private func chitgramAndroidLayout(_ entries: [NovagramEntry]) -> [NovagramEntry] {
+/// The page's rows (all rows for nil), Android's headers over the sections that have rows, and no header or footer
+/// over a Novagram section with no row left on the page.
+private func chitgramAndroidLayout(_ allEntries: [NovagramEntry], page: ChitgramSettingsPage?) -> [NovagramEntry] {
+    let entries = page.map { page in allEntries.filter { chitgramPageOf($0) == page } } ?? allEntries
     var androidSections = Set<ItemListSectionId>()
     var novagramSectionsWithRows = Set<ItemListSectionId>()
     for entry in entries {
@@ -2039,19 +2188,19 @@ private func chitgramAndroidLayout(_ entries: [NovagramEntry]) -> [NovagramEntry
     var result = entries.filter { entry in
         return chitgramAndroidPlace(entry) != nil || !chitgramIsNovagramDecoration(entry) || novagramSectionsWithRows.contains(entry.section)
     }
-    for (offset, titleId) in chitgramAndroidSectionTitles.enumerated() {
+    for (offset, section) in chitgramAndroidSections.enumerated() {
         let index = Int32(offset)
-        if androidSections.contains(chitgramAndroidSectionId(index)) {
+        if let titleId = section.titleId, androidSections.contains(chitgramAndroidSectionId(index)) {
             result.append(.chitgramHeader(index, ChitgramStrings.get(titleId)))
         }
     }
     return result
 }
 
-/// Chitgram: Android's title of this screen (FenixSettings: "Sozlamalar").
-private func chitgramSettingsTitle(_ presentationData: PresentationData) -> String {
+/// Chitgram: Android's title of the page (FenixSettings.getTitle).
+private func chitgramSettingsTitle(_ presentationData: PresentationData, page: ChitgramSettingsPage) -> String {
     ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
-    return ChitgramStrings.get(877)
+    return ChitgramStrings.get(page.titleId)
 }
 
 /// Chitgram: the icon of a `chitgramAction` row.
@@ -2127,20 +2276,27 @@ private final class ChitgramSettingsTourHolder {
     var tour: ChitgramTour?
 }
 
-/// Chitgram: the tour's stops (Android `FenixSettings.fullSteps`), as this screen's rows, in its order.
-// In the list's order (Android's sections first), so the tour never scrolls back (Android FenixSettings.fullSteps).
+/// Chitgram: the stops of a section's tour (Android `FenixSettings.fullSteps`), as rows of these pages, in the pages'
+/// order and each page's list order, so the tour never scrolls back; a page's tour takes the stops it shows.
 private let chitgramSettingsTourStops: [(feature: NovagramSettingsFeature, titleId: Int, bodyId: Int)] = [
+    // Maxfiylik
+    (.ghostMode, 342, 343),
+    (.chatLock, 252, 843),
     (.stories, 136, 137),
+    (.storySaving, 297, 298),
+    (.hiddenChats, 213, 217),
+    // Xabarlar
     (.editedHistory, 23, 72),
     (.deletedMessages, 31, 235),
-    (.autoDownload, 183, 196),
-    (.ghostMode, 342, 343),
     (.sendConfirm, 190, 386),
-    (.cameraPicker, 353, 354),
+    (.autoDownload, 183, 196),
+    // Ko'rinish
     (.hideFolders, 260, 261),
     (.autoAccept, 263, 264),
-    (.reminder, 270, 271),
-    (.hiddenChats, 213, 217)
+    // Ovoz va kamera
+    (.cameraPicker, 353, 354),
+    // Bildirishnomalar
+    (.reminder, 270, 271)
 ]
 
 private final class NovagramSettingsArguments {
@@ -2208,6 +2364,7 @@ private final class NovagramSettingsArguments {
     var openAutoAnswerText: () -> Void = {}
     var openClearSavedHistory: () -> Void = {}
     var openChitgramAction: (Int32) -> Void = { _ in }
+    var openChitgramPage: (Int32) -> Void = { _ in }
 
     init(openAccounts: @escaping () -> Void, openAbout: @escaping () -> Void, openNovagramBots: @escaping () -> Void, openCalls: @escaping () -> Void, updateShowDeletedMessages: @escaping (Bool) -> Void, updateHideFolders: @escaping (Bool) -> Void, updateShowStories: @escaping (Bool) -> Void, updateShowMutualContactSymbol: @escaping (Bool) -> Void, updateShowGhostMode: @escaping (Bool) -> Void, updateShowViewFirstMessage: @escaping (Bool) -> Void, updateLongPressCameraSelection: @escaping (Bool) -> Void, updateEditedHistoryEnabled: @escaping (Bool) -> Void, updateRoundVideoFromGallery: @escaping (Bool) -> Void, updateForwardHideNames: @escaping (Bool) -> Void, updateUnlimitedPins: @escaping (Bool) -> Void, updateCallDataSaving: @escaping (Bool) -> Void, updateTranslateMessages: @escaping (Bool) -> Void, openTranslationSettings: @escaping () -> Void, openTextStyleSettings: @escaping () -> Void, openAutoTextSettings: @escaping () -> Void, openAutoTranslateSettings: @escaping () -> Void, updateSttEnabled: @escaping (Bool) -> Void, openSttLanguageSettings: @escaping () -> Void, updateBlockForeignUsers: @escaping (Bool) -> Void, updateEnableNovagramProxy: @escaping (Bool) -> Void, updateChatLockMaster: @escaping (Bool) -> Void, updateSecretVault: @escaping (Bool) -> Void, updateSecretVaultBiometric: @escaping (Bool) -> Void, updateWhiteThemeAccent: @escaping (Bool) -> Void, updateVoiceTranslate: @escaping (Bool) -> Void, updateAutoDownloadDisabled: @escaping (Bool) -> Void, updateSendTranslateConfirm: @escaping (Bool) -> Void, updateSendConfirmEnabled: @escaping (Bool) -> Void, updateAutoStickerEnabled: @escaping (Bool) -> Void, updateHeartEffectEnabled: @escaping (Bool) -> Void, updateReminderEnabled: @escaping (Bool) -> Void, openReminderTimeSettings: @escaping () -> Void, openReminderSoundSettings: @escaping () -> Void, addRecommendedFolders: @escaping () -> Void, openFolderStyle: @escaping () -> Void, updateChannelHistory: @escaping (Bool) -> Void, updateSettingsLinks: @escaping (Bool) -> Void, shareNovagramProLink: @escaping () -> Void, updateAutoAccept: @escaping (Bool) -> Void, updateAdminFolders: @escaping (Bool) -> Void, updateFoldersPrompt: @escaping (Bool) -> Void, updateShowAds: @escaping (Bool) -> Void, updateAdEventsOff: @escaping (Bool) -> Void, updateCurrencyRatesView: @escaping (Bool) -> Void, updateAdsPanel: @escaping (Bool) -> Void, updateStoryUnlock: @escaping (Bool) -> Void, updateTranslateChatsUnlock: @escaping (Bool) -> Void, openCarPlay: @escaping () -> Void) {
         self.openAccounts = openAccounts
@@ -2269,7 +2426,9 @@ private final class NovagramSettingsArguments {
 /// `highlightFeature` is set only when the screen was opened from a per-feature deep link
 /// (`tg://settings/novagrampro/<slug>`). It scrolls that row into view and traces an outline
 /// around it. Opening Settings normally leaves it nil — no scrolling, no animation.
-public func novagramSettingsController(context: AccountContext, highlightFeature: NovagramSettingsFeature? = nil) -> ViewController {
+///
+/// Chitgram: `page` is one of Android's pages; nil opens the page holding `highlightFeature`'s row, else the first.
+public func novagramSettingsController(context: AccountContext, highlightFeature: NovagramSettingsFeature? = nil, page: ChitgramSettingsPage? = nil) -> ViewController {
     let statePromise = ValuePromise(NovagramSettingsState(), ignoreRepeated: true)
     let stateValue = Atomic(value: NovagramSettingsState())
     let updateState: ((NovagramSettingsState) -> NovagramSettingsState) -> Void = { f in
@@ -3041,6 +3200,11 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
             break
         }
     }
+    arguments.openChitgramPage = { page in
+        if let page = ChitgramSettingsPage(rawValue: page) {
+            pushControllerImpl?(novagramSettingsController(context: context, page: page))
+        }
+    }
     arguments.openClearSavedHistory = {
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
@@ -3080,6 +3244,8 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
     // Feature #40 (part c): the long-press share menu names the row the user pressed, so it needs
     // the titles of the rows currently on screen. They are only known once the entries are built.
     let latestEntries = Atomic<[NovagramEntry]>(value: [])
+    // Chitgram: the page shown, once known (a linked row decides it).
+    let chitgramShownPage = Atomic<ChitgramSettingsPage>(value: page ?? .main)
     let highlightTag: ItemListItemTag? = highlightFeature.map { NovagramSettingsItemTag(feature: $0) }
 
     // A call can turn auto-record off or save a recording while this screen stays open under the call UI.
@@ -3105,10 +3271,20 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
             chitgramHistorySizeDisposable.dispose()
         }
         |> map { presentationData, state, carPlayStatus, callDataSaving, _, chitgramHistorySize -> (ItemListControllerState, (ItemListNodeState, Any)) in
-            let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(chitgramSettingsTitle(presentationData)), leftNavigationButton: nil, rightNavigationButton: ItemListNavigationButton(content: .text("?"), style: .regular, enabled: true, action: {
+            // Chitgram: the page asked for, else the one holding the linked row, else the first.
+            let shownPage: ChitgramSettingsPage
+            if let page {
+                shownPage = page
+            } else if let highlightFeature, let entry = novagramSettingsEntries(presentationData: presentationData, state: state, carPlayStatus: carPlayStatus, callDataSaving: callDataSaving, chitgramHistorySize: chitgramHistorySize, page: nil).first(where: { $0.feature == highlightFeature }) {
+                shownPage = chitgramPageOf(entry)
+            } else {
+                shownPage = .main
+            }
+            _ = chitgramShownPage.swap(shownPage)
+            let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text(chitgramSettingsTitle(presentationData, page: shownPage)), leftNavigationButton: nil, rightNavigationButton: ItemListNavigationButton(content: .text("?"), style: .regular, enabled: true, action: {
                 startTourImpl?()
             }), backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-            let entries = novagramSettingsEntries(presentationData: presentationData, state: state, carPlayStatus: carPlayStatus, callDataSaving: callDataSaving, chitgramHistorySize: chitgramHistorySize)
+            let entries = novagramSettingsEntries(presentationData: presentationData, state: state, carPlayStatus: carPlayStatus, callDataSaving: callDataSaving, chitgramHistorySize: chitgramHistorySize, page: shownPage)
             _ = latestEntries.swap(entries)
             // ensureVisibleItemTag only reaches rows whose nodes already exist, so a row far down
             // the list also needs an index-based scroll. ItemListNodeState applies this on the
@@ -3141,11 +3317,19 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
         }
         ChitgramStrings.setLanguageCode(context.sharedContext.currentPresentationData.with { $0 }.strings.primaryComponent.languageCode)
         let shown = latestEntries.with { $0 }
-        let steps: [ChitgramTour.Step] = chitgramSettingsTourStops.compactMap { stop in
-            guard shown.contains(where: { $0.feature == stop.feature }) else {
-                return nil
+        let steps: [ChitgramTour.Step]
+        if chitgramShownPage.with({ $0 }) == .main {
+            // The first page's tour says what each section holds (Android FenixSettings.mainSteps).
+            steps = ChitgramSettingsPage.sections.map { section in
+                return ChitgramTour.Step(tag: ChitgramSettingsPageTag(page: section.rawValue), title: ChitgramStrings.get(section.titleId), body: ChitgramStrings.get(section.subtitleId))
             }
-            return ChitgramTour.Step(tag: NovagramSettingsItemTag(feature: stop.feature), title: ChitgramStrings.get(stop.titleId), body: ChitgramStrings.get(stop.bodyId))
+        } else {
+            steps = chitgramSettingsTourStops.compactMap { stop in
+                guard shown.contains(where: { $0.feature == stop.feature }) else {
+                    return nil
+                }
+                return ChitgramTour.Step(tag: NovagramSettingsItemTag(feature: stop.feature), title: ChitgramStrings.get(stop.titleId), body: ChitgramStrings.get(stop.bodyId))
+            }
         }
         let tour = ChitgramTour(controller: controller, steps: steps)
         chitgramTourHolder.tour = tour
@@ -3167,8 +3351,8 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
         })
         guard firstTime else { return }
 
-        // Chitgram: the tour plays once, on the first open of this screen (Android: the same).
-        if highlightFeature == nil && !UserDefaults.standard.bool(forKey: "chitgram_settings_tour_shown") {
+        // Chitgram: the tour plays once, on the first open of the first page (Android: the same).
+        if highlightFeature == nil && (page ?? .main) == .main && !UserDefaults.standard.bool(forKey: "chitgram_settings_tour_shown") {
             UserDefaults.standard.set(true, forKey: "chitgram_settings_tour_shown")
             Queue.mainQueue().after(0.6, {
                 startTourImpl?()

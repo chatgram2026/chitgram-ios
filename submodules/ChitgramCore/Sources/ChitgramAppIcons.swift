@@ -2,7 +2,7 @@ import Foundation
 
 /// The home screen icons Chitgram offers in Appearance ▸ App Icon, in Android's order (`LauncherIconController`): the
 /// Chitgram mark on each of Android's colours. Each name is a `Telegram/Telegram-iOS/<name>.alticon` folder made from
-/// Android's adaptive icon (its background under the white "Ch"). The first one is the app's own icon, so choosing it
+/// Android's adaptive icon (its background under the white "Neon C"). The first one is the app's own icon, so choosing it
 /// puts the primary icon back.
 public let chitgramAppIcons: [String] = [
     "ChitgramDefaultIcon",

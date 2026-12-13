@@ -41,8 +41,7 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   section order, and (2026-11-25) clock seconds, avatar-opens-profile, the tab style, the dictation mic, kept media of
   deleted messages with "Clear saved history", and the voice changer (messages and calls; `ChitgramVoice`, a tgcalls
   patch hook), and (2026-12-01, Android 1.0.15/1.0.16) the Settings section as Android now has it ("Chitgram
-  settings" (877) with the gold Chitgram icon `Chitgram/SettingsGold`, Premium with the blue mark, no Chat finder:
-  `ChitgramSectionRow.visibleRows`), screenshots and recordings of content allowed everywhere
+  settings" (877), Premium, no Chat finder; made short in 1.0.18, see below), screenshots and recordings of content allowed everywhere
   (`setLayerDisableScreenshots` never hides, `screenCaptureEvents()` never fires, so nobody gets a screenshot
   notice) and saving of protected and disappearing photos and videos (message menu, viewer). OCR: Telegram's own
   photo text recognition (copy, share, translate) covers it. Also (2026-12-01): a chat's "Deleted messages" list
@@ -78,6 +77,17 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   (`ChitgramTabs.isLocked`: Settings is the only way back to that screen, and the list shared with Android may
   hide Settings there). The Calls switch is the Telegram setting `CallListSettings.showTab` itself, as on Android,
   so `tabs_hidden` no longer holds Calls (`takeLegacyHiddenCalls` carries an old mark over at launch).
+- **Android 1.0.18** (the brief: `C:\Users\shohj\Documents\Chatgram\docs\ios-topshiriq-1.0.18.md`; Android code in
+  `D:\Chitgram134`; the owner said go on 2026-12-13). Done: the "Neon C" logo everywhere (app icon, 18 alternate
+  icons, intro/About/QR logo `novagram_logo`, the Premium mark's blue tile; drawn by
+  `submodules/ChitgramCore/Tools/make_ios_logo.py` with Android's own `make_logo.py`), strings up to 959, the
+  Settings tab's Chitgram section as three rows with a line under each (`chitgramSubtitle` on
+  PeerInfoScreenDisclosureItem; neon gear and star), and Chitgram settings in Android's six pages
+  (`ChitgramSettingsPage`, `chitgramAndroidSections`, `chitgramPageOf`). Next, in the brief's order: New Year look
+  (season ends 14 January), badge emoji (Firestore `t` on every write), streaks and Latin/Cyrillic, neon card (its
+  row then joins Settings and the first page), year recap, neon theme. Nothing on iOS may delete or rewrite
+  `#chitgram_history` scheduled messages in Saved Messages (the settings and auto messenger copies only touch their
+  own tags).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`
   (ChitgramCore); a new shared Novagram setting needs a pair there. Badges (the blue "Ch" mark) read Firestore

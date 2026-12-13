@@ -283,32 +283,22 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     })
     
     let novagramLangCode = NovagramL10n.languageKey(for: presentationData.strings)
-    // Chitgram: the "Chitgram" section, its header and rows in Android's order (SettingsActivity: Chitgram settings,
-    // Premium, the two roulettes, App theme, App cache, About; Chat finder left the section in Android 1.0.15) with
-    // Android's icons. "Chitgram settings" opens the Chitgram settings screen; App theme and App cache are Telegram's.
+    // Chitgram: the "Chitgram" section, its header and rows in Android 1.0.18's order (SettingsActivity: Chitgram
+    // settings, Premium, About, each with a line under its title; the roulettes, App theme, App cache and Chat finder
+    // left the section). "Chitgram settings" opens the Chitgram settings screen.
     ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
     items[.novagramMessenger]!.append(PeerInfoScreenHeaderItem(id: "chitgram_header", text: chitgramSectionTitle))
     for row in ChitgramSectionRow.visibleRows {
         let section: PeerInfoSettingsSection
         switch row {
-        case .premium:
-            section = .chitgramPremium
-        case .voiceRoulette:
-            section = .chitgramVoiceRoulette
-        case .chatRoulette:
-            section = .chitgramChatRoulette
         case .settings:
             section = .novagramMessenger
-        case .appTheme:
-            section = .appearance
-        case .appCache:
-            section = .chitgramAppCache
-        case .chatFinder:
-            section = .chitgramChatFinder
+        case .premium:
+            section = .chitgramPremium
         case .about:
             section = .chitgramAbout
         }
-        items[.novagramMessenger]!.append(PeerInfoScreenDisclosureItem(id: row.rawValue, text: row.title, icon: row.icon, action: {
+        items[.novagramMessenger]!.append(PeerInfoScreenDisclosureItem(id: row.rawValue, text: row.title, chitgramSubtitle: row.subtitle, icon: row.icon, action: {
             interaction.openSettings(section)
         }))
     }
