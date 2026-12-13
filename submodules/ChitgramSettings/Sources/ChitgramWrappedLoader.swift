@@ -24,7 +24,7 @@ final class ChitgramWrappedLoader {
     private static let maxGroups = 10
     /// Between an answer and the next request.
     private static let pace: Double = 0.38
-    private static let timeout: Double = 12.0
+    private static let requestTimeout: Double = 12.0
     private static let maxFloodWait = 60
     private static let maxFailuresInRow = 3
     /// Waiting for the chat list after a cold start.
@@ -196,7 +196,7 @@ final class ChitgramWrappedLoader {
                 if inRange && !isHidden() {
                     groupChats.append(Chat(peerId: peerId, name: channel.title, isGroup: true, lastDate: lastDate))
                 }
-            case .secretChat:
+            case .secretChat, .community:
                 continue
             }
         }
@@ -224,7 +224,7 @@ final class ChitgramWrappedLoader {
         |> deliverOnMainQueue).startStrict(next: { [weak self] result in
             self?.onAnswer(ticket: ticket, step: step, result: result)
         }))
-        Queue.mainQueue().after(ChitgramWrappedLoader.timeout, { [weak self] in
+        Queue.mainQueue().after(ChitgramWrappedLoader.requestTimeout, { [weak self] in
             guard let self, !self.cancelled, !self.finished, self.ticket == ticket, self.running === step else {
                 return
             }
