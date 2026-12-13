@@ -476,6 +476,9 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         precondition(!testHasInstance)
         testHasInstance = true
         
+        // Chitgram: the Neon theme opens in Telegram's own theme preview (ChitgramNeonThemePreview.swift).
+        chitgramRegisterNeonThemePreview()
+        
         self.appDelegate = appDelegate
         self.mainWindow = mainWindow
         self.applicationBindings = applicationBindings

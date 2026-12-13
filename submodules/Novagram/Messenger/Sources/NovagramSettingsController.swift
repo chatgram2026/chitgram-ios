@@ -110,7 +110,7 @@ private enum NovagramEntry: ItemListNodeEntry {
     // Chitgram: a row of the first page opening one of Android's five sections (FenixSettings.section).
     case chitgramPage(PresentationTheme, Int32, String, String)
     // Chitgram: a feature at the top of the first page, with a line under its title (FenixSettings.fillMain: Neon
-    // card, Year recap, then the neon theme when it comes); its `ChitgramFirstPageFeature` raw value.
+    // card, Year recap, Neon theme); its `ChitgramFirstPageFeature` raw value.
     case chitgramFeature(PresentationTheme, Int32, String, String)
     // Chitgram: the keyword watch (Android: Chitgram settings, "Keyword watch").
     case keywordWatch(PresentationTheme, String)
@@ -1983,6 +1983,7 @@ public enum ChitgramSettingsPage: Int32 {
 enum ChitgramFirstPageFeature: Int32, CaseIterable {
     case neonCard = 0
     case wrapped = 1
+    case neonTheme = 2
 
     /// The row's title; the year recap's says its year, as Android's row shows it.
     var title: String {
@@ -1991,6 +1992,8 @@ enum ChitgramFirstPageFeature: Int32, CaseIterable {
             return ChitgramStrings.get(935)
         case .wrapped:
             return ChitgramStrings.get(896) + " \(chitgramWrappedYear())"
+        case .neonTheme:
+            return ChitgramStrings.get(ChitgramNeonTheme.titleId)
         }
     }
 
@@ -2000,16 +2003,21 @@ enum ChitgramFirstPageFeature: Int32, CaseIterable {
             return 949
         case .wrapped:
             return 898
+        case .neonTheme:
+            return ChitgramNeonTheme.subtitleId
         }
     }
 
-    /// The neon card's is the same as its row's in the Settings tab; the year recap's is Android's chart on purple.
+    /// The neon card's is the same as its row's in the Settings tab; the year recap's is Android's chart on purple,
+    /// the neon theme's Android's palette on green.
     var icon: UIImage? {
         switch self {
         case .neonCard:
             return ChitgramSectionRow.neonCard.icon
         case .wrapped:
             return chitgramSettingsIcon(systemName: "chart.bar.fill", color: ChitgramIconColor.purple)
+        case .neonTheme:
+            return chitgramSettingsIcon(systemName: "paintpalette.fill", color: ChitgramIconColor.green)
         }
     }
 }
@@ -2061,7 +2069,7 @@ private let chitgramAndroidSections: [(titleId: Int?, page: ChitgramSettingsPage
     (353, .voice),      // 11 Round video
     (880, .notify),     // 12 Notifications
     (269, .notify),     // 13 Message reminder
-    (nil, .main),       // 14 Neon card, Year recap (then the neon theme)
+    (nil, .main),       // 14 Neon card, Year recap, Neon theme
     (nil, .main),       // 15 The five sections
     (nil, .main)        // 16 Rate, Feedback
 ]
@@ -3290,6 +3298,8 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
             pushControllerImpl?(chitgramNeonCardController(context: context))
         case .wrapped?:
             pushControllerImpl?(chitgramWrappedController(context: context))
+        case .neonTheme?:
+            ChitgramNeonTheme.open(context: context, push: { pushControllerImpl?($0) }, present: { presentControllerImpl?($0) })
         case nil:
             break
         }
