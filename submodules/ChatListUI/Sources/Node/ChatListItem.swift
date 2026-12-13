@@ -1782,6 +1782,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 let _ = apply(false, false)
             }
         })
+        // Chitgram: the row lays itself out again when the streaks change (ChatListItemChitgram).
+        NotificationCenter.default.addObserver(self, selector: #selector(self.chitgramStreaksChanged), name: chitgramStreaksDidChangeNotification, object: nil)
         
         self.contextContainer.shouldBegin = { [weak self] location in
             guard let strongSelf = self, let item = strongSelf.item else {
@@ -3352,7 +3354,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 
                 let timestamp = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
                 
-                dateText = stringForRelativeTimestamp(strings: item.presentationData.strings, relativeTimestamp: topIndex.timestamp, relativeTo: timestamp, dateTimeFormat: item.presentationData.dateTimeFormat)
+                // Chitgram: "🔥N" in front of the time, the chat's streak ("Olov seriyasi", ChatListItemChitgram).
+                dateText = chitgramStreakDateText(stringForRelativeTimestamp(strings: item.presentationData.strings, relativeTimestamp: topIndex.timestamp, relativeTo: timestamp, dateTimeFormat: item.presentationData.dateTimeFormat), item: item)
             } else {
                 dateText = ""
             }

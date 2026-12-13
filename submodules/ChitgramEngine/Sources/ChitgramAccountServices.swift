@@ -14,12 +14,15 @@ import ChitgramCore
 public final class ChitgramAccountServices {
     private let autoAnswer: ChitgramAutoAnswer
     private let keywordWatch: ChitgramKeywordWatch
+    private let streaks: ChitgramStreaks
     private var foregroundObserver: NSObjectProtocol?
     private var contactsDisposable: Disposable?
 
     public init(context: AccountContext) {
         self.autoAnswer = ChitgramAutoAnswer(context: context)
         self.keywordWatch = ChitgramKeywordWatch(context: context)
+        // "Olov seriyasi": the streaks of this account's private chats, for the chat list (Android 1.0.18 Streaks).
+        self.streaks = ChitgramStreaks(context: context)
         // Starts listening for the auto answer switch, which clears the answered chats when turned off.
         let _ = ChitgramAnsweredChats.shared
         // Android's growth counters (AnalyticsRemote): this device once among the installs, this account once among

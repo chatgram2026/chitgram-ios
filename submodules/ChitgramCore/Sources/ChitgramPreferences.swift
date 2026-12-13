@@ -59,11 +59,14 @@ public final class ChitgramPreferences {
         // The New Year look (Android: its own prefs file "chitgram_newyear", key "enabled"); this device only, so it is
         // not in ChitgramCloud's shared keys.
         case newYear = "newyear_enabled"
+        // "Olov seriyasi", the streaks of private chats (Android `Streaks`, its global settings file "db"); this device
+        // only, not in ChitgramCloud's shared keys.
+        case streak = "streak_enabled"
 
         /// Android's default for the key.
         public var defaultValue: Any {
             switch self {
-            case .hideStoryButtonInMenu, .roundCameraFront, .dictationMicEnabled, .newYear:
+            case .hideStoryButtonInMenu, .roundCameraFront, .dictationMicEnabled, .newYear, .streak:
                 return true
             case .deletedCheckType, .reminderSound, .chatVibrate:
                 return 0

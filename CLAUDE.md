@@ -85,9 +85,13 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   PeerInfoScreenDisclosureItem; neon gear and star), and Chitgram settings in Android's six pages
   (`ChitgramSettingsPage`, `chitgramAndroidSections`, `chitgramPageOf`), and the New Year look
   (`submodules/ChitgramNewYear`: Telegram-Android's hat on the main chat list's title, its snow over the main chat
-  list; 1 December – 14 January; switch 246 on Ko'rinish, device-only key `newyear_enabled`). Next, in the brief's
-  order: badge emoji (Firestore `t` on every write), streaks and Latin/Cyrillic, neon card (its row then joins
-  Settings and the first page), year recap, neon theme. Nothing on iOS may delete or rewrite
+  list; 1 December – 14 January; switch 246 on Ko'rinish, device-only key `newyear_enabled`), and (2026-12-13) the
+  badge emoji in the mark's place (`ChitgramBadges.verificationFileId`; live poll of Firestore `t` every 60 s in the
+  foreground; the mark plays every 9 s, `chitgramUpdateMarkAnimation`), Latin ↔ Cyrillic (`ChitgramUzTranslit`, a
+  line-by-line port checked against Android's Kotlin on 26 sentences; message menu after Translate, send button menu)
+  and streaks ("🔥N" before a private chat's time; `ChitgramStreaks` per account, `ChitgramStreakTable` for the rows;
+  switch 247 on Ko'rinish, device-only key `streak_enabled`). Next, in the brief's order: neon card (its row then
+  joins Settings and the first page), year recap, neon theme. Nothing on iOS may delete or rewrite
   `#chitgram_history` scheduled messages in Saved Messages (the settings and auto messenger copies only touch their
   own tags).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
