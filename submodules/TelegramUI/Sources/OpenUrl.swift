@@ -15,6 +15,7 @@ import OverlayStatusController
 import PresentationDataUtils
 // Novagram: Feature #40 — tg://settings/novagrampro?f=<feature> deep link
 import NovagramMessenger
+import ChitgramSettings
 import UrlWhitelist
 import OpenUserGeneratedUrl
 import DebugCompanionScreen
@@ -1021,6 +1022,9 @@ private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURL
                         }
                     }
                     handleResolvedUrl(.postStory(section))
+                // Chitgram: tg://chatgram_wrapped opens the year recap, as Android's LaunchActivity does.
+                case "chatgram_wrapped":
+                    navigationController?.pushViewController(chitgramWrappedController(context: context))
                 case "settings":
                     if let lastComponent = parsedUrl.pathComponents.last {
                         let fullPath = parsedUrl.pathComponents.joined(separator: "/").replacingOccurrences(of: "//", with: "")
