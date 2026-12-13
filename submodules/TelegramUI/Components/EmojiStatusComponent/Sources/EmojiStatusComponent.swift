@@ -472,9 +472,11 @@ public final class EmojiStatusComponent: Component {
             }
             
             // Chitgram: the Chitgram mark in the verification slot is a picture of ours, not a custom emoji to load.
+            var chitgramIsMark = false
             if case let .animation(animationContent, animationSize, _, _, _) = component.content, animationContent.fileId.id == ChitgramBadges.markFileId {
                 iconImage = chitgramMarkImage(size: animationSize)
                 emojiFileId = nil
+                chitgramIsMark = true
             }
             self.component = component
             
@@ -521,6 +523,8 @@ public final class EmojiStatusComponent: Component {
                     size = iconImage.size.aspectFilled(availableSize)
                     iconLayer.frame = CGRect(origin: CGPoint(), size: size)
                 }
+                // Chitgram: the mark's play (band of light, neon doubles) over the still tile.
+                chitgramUpdateMarkAnimation(iconLayer: iconLayer, isMark: chitgramIsMark, animates: component.isVisibleForAnimations)
             } else {
                 if let iconLayer = self.iconLayer {
                     self.iconLayer = nil

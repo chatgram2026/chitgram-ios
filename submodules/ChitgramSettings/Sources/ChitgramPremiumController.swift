@@ -19,74 +19,48 @@ import ChitgramCore
 import EntityKeyboard
 import ChitgramEngine
 
-/// The member's own emoji after their name (Android `BadgePicker`): Telegram's emoji status picker, whose choice is
-/// written to the badge instead of the account's Telegram status.
-private func chitgramOpenBadgePicker(context: AccountContext, sourceView: UIView, present: @escaping (ViewController) -> Void, showResult: @escaping (String) -> Void) {
-    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+/// The emoji a Chitgram Premium member shows as their badge in place of the blue mark (Android `BadgePicker`):
+/// Telegram's own emoji status picker, whose choice is written to the badge instead of the account's Telegram status.
+/// Telegram Premium is not needed, so every pack is shown unlocked: the emoji is drawn only inside Chitgram. The empty
+/// cell puts the mark back.
+private func chitgramOpenBadgePicker(context: AccountContext, sourceView: UIView, present: @escaping (ViewController) -> Void, showResult: @escaping (String) -> Void, changed: @escaping () -> Void) {
     let current = ChitgramBadgeService.myEmoji(context: context)
-    let save: (Int64) -> Void = { emoji in
-        ChitgramBadgeService.setMyEmoji(context: context, emoji: emoji, completion: { error in
+    var selectedItems = Set<AnyHashable>()
+    if current != 0 {
+        selectedItems.insert(EngineMedia.Id(namespace: Namespaces.Media.CloudFile, id: current))
+    }
+    let emojiContent = EmojiPagerContentComponent.emojiInputData(
+        context: context,
+        animationCache: context.animationCache,
+        animationRenderer: context.animationRenderer,
+        isStandalone: false,
+        subject: .status,
+        hasTrending: false,
+        topReactionItems: [],
+        areUnicodeEmojiEnabled: false,
+        areCustomEmojiEnabled: true,
+        chatPeerId: context.account.peerId,
+        selectedItems: selectedItems,
+        forceHasPremium: true
+    )
+    |> map { content -> AnyObject in
+        return content
+    }
+    let controller = context.sharedContext.makeEmojiStatusSelectionController(context: context, mode: .customStatusSelection(completion: { file, _ in
+        // The empty cell (no file) means "the Chitgram mark again".
+        let emoji = file.map { $0.fileId.id } ?? 0
+        ChitgramBadgeService.setMyEmoji(context: context, emoji: emoji > 0 ? emoji : 0, completion: { error in
             if let error {
                 showResult(ChitgramStrings.format(685, error))
             } else {
+                changed()
                 showResult(ChitgramStrings.get(684))
             }
         })
-    }
-    let choose: () -> Void = {
-        var selectedItems = Set<AnyHashable>()
-        if current != 0 {
-            selectedItems.insert(EngineMedia.Id(namespace: Namespaces.Media.CloudFile, id: current))
-        }
-        let emojiContent = EmojiPagerContentComponent.emojiInputData(
-            context: context,
-            animationCache: context.animationCache,
-            animationRenderer: context.animationRenderer,
-            isStandalone: false,
-            subject: .status,
-            hasTrending: false,
-            topReactionItems: [],
-            areUnicodeEmojiEnabled: false,
-            areCustomEmojiEnabled: true,
-            chatPeerId: context.account.peerId,
-            selectedItems: selectedItems
-        )
-        |> map { content -> AnyObject in
-            return content
-        }
-        let controller = context.sharedContext.makeEmojiStatusSelectionController(context: context, mode: .customStatusSelection(completion: { file, _ in
-            if let file {
-                save(file.fileId.id)
-            }
-        }), sourceView: sourceView, emojiContent: emojiContent, currentSelection: current != 0 ? current : nil, color: nil, destinationItemView: {
-            return nil
-        })
-        present(controller)
-    }
-    if current == 0 {
-        choose()
-        return
-    }
-    let actionSheet = ActionSheetController(presentationData: presentationData)
-    actionSheet.setItemGroups([
-        ActionSheetItemGroup(items: [
-            ActionSheetTextItem(title: ChitgramStrings.get(678), parseMarkdown: false),
-            ActionSheetButtonItem(title: ChitgramStrings.get(682), color: .accent, action: { [weak actionSheet] in
-                actionSheet?.dismissAnimated()
-                choose()
-            }),
-            ActionSheetButtonItem(title: ChitgramStrings.get(683), color: .destructive, action: { [weak actionSheet] in
-                actionSheet?.dismissAnimated()
-                save(0)
-            })
-        ]),
-        ActionSheetItemGroup(items: [
-            ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
-                actionSheet?.dismissAnimated()
-            })
-        ])
-    ])
-    present(actionSheet)
+    }), sourceView: sourceView, emojiContent: emojiContent, currentSelection: current != 0 ? current : nil, color: nil, destinationItemView: {
+        return nil
+    })
+    present(controller)
 }
 
 private func chitgramPlanTitle(_ plan: ChitgramPremium.Plan) -> String {
@@ -572,6 +546,7 @@ private final class ChitgramPremiumScreen: ViewController, UIScrollViewDelegate 
     private var balanceLabel: UILabel?
     private var plansStack: UIStackView?
     private var badgeCard: UIView?
+    private var badgePreview: ChitgramBadgePreviewView?
     private var currentPlans: [ChitgramPremium.Plan] = []
     private var selectedPlan: ChitgramPremium.Plan?
     private var balance: Int64?
@@ -968,17 +943,17 @@ private final class ChitgramPremiumScreen: ViewController, UIScrollViewDelegate 
 
     // MARK: The badge
 
-    /// For members: the badge as others see it and the way to pick its emoji. Hidden without Premium.
+    /// For members: the badge as others see it before the name (the blue mark, or the emoji chosen to stand in its
+    /// place) and the way to pick that emoji. Hidden without Premium.
     private func makeBadgeCard() -> UIView {
         let card = self.makeCard()
         card.addArrangedSubview(self.makeCardHeader(ChitgramStrings.get(678)))
 
         let row = chitgramRow(spacing: 14.0)
-        let tile = UIImageView(image: UIImage(bundleImageName: "Chitgram/BadgeTile"))
-        tile.layer.cornerRadius = 10.0
-        tile.clipsToBounds = true
-        chitgramFix(tile, width: 44.0, height: 44.0)
-        row.addArrangedSubview(tile)
+        let preview = ChitgramBadgePreviewView(context: self.context, side: 26.0, themeColor: self.accentColor)
+        self.badgePreview = preview
+        chitgramFix(preview, width: 26.0, height: 26.0)
+        row.addArrangedSubview(preview)
         let texts = chitgramColumn(spacing: 2.0)
         let nameLabel = chitgramLabel(nil, font: Font.semibold(15.5), color: self.primaryTextColor, lines: 1)
         texts.addArrangedSubview(nameLabel)
@@ -1017,6 +992,8 @@ private final class ChitgramPremiumScreen: ViewController, UIScrollViewDelegate 
             self?.present(c, in: .current)
         }, showResult: { [weak self] text in
             self?.showToast(text)
+        }, changed: { [weak self] in
+            self?.badgePreview?.update()
         })
     }
 

@@ -342,13 +342,14 @@ public extension Peer {
     var verificationIconFileId: Int64? {
         switch self {
         case let user as TelegramUser:
-            // Chitgram: the Chitgram mark before the names of Chitgram Premium members and official Chitgram
-            // accounts, seen only in Chitgram (Android ChitgramBadges); a real icon wins.
+            // Chitgram: before the names of Chitgram Premium members the Chitgram mark or the emoji they chose in its
+            // place, before official Chitgram accounts the mark; seen only in Chitgram (Android ChitgramBadges). A
+            // real icon wins.
             if let fileId = user.verificationIconFileId {
                 return fileId
             }
-            if user.id.namespace == Namespaces.Peer.CloudUser, ChitgramBadges.shared.hasMark(userId: user.id.id._internalGetInt64Value()) {
-                return ChitgramBadges.markFileId
+            if user.id.namespace == Namespaces.Peer.CloudUser {
+                return ChitgramBadges.shared.verificationFileId(userId: user.id.id._internalGetInt64Value())
             }
             return nil
         case let channel as TelegramChannel:
@@ -403,15 +404,7 @@ public extension Peer {
     var emojiStatus: PeerEmojiStatus? {
         switch self {
         case let user as TelegramUser:
-            // Chitgram: a Chitgram Premium member's emoji, seen only in Chitgram (Android ChitgramBadges); a real
-            // emoji status wins.
-            if let status = user.emojiStatus {
-                return status
-            }
-            if user.id.namespace == Namespaces.Peer.CloudUser, let emoji = ChitgramBadges.shared.emoji(forUserId: user.id.id._internalGetInt64Value()) {
-                return PeerEmojiStatus(content: .emoji(fileId: emoji), expirationDate: nil)
-            }
-            return nil
+            return user.emojiStatus
         case let channel as TelegramChannel:
             return channel.emojiStatus
         default:

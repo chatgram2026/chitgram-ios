@@ -4,7 +4,7 @@ make_row_icons.py), so both apps carry the same "Neon C" (Android 1.0.18, chosen
     python submodules/ChitgramCore/Tools/make_ios_logo.py . [--sheet out.png]
 
 Writes the home screen icon (Chitgram.icon), the 18 alternate icons, the intro/About/QR logo (novagram_logo), the
-Premium mark's blue tile and the neon gear and star of the two Settings rows.
+Premium mark's blue tile and its C, and the neon gear and star of the two Settings rows.
 """
 import importlib.util
 import json
@@ -83,6 +83,10 @@ def imageset(name, filename, im):
         f.write(CONTENTS % filename)
 
 
+
+# 4b. The mark's C alone, white on nothing, laid out exactly as in the tile: the animated mark draws its lime and pink
+#     doubles from it (Android chitgram_badge_glyph, ChitgramBadgeDrawable).
+imageset('BadgeGlyph', 'chitgram_badge_glyph.png', logo.mark(192, 192 / 120.0 * 1.06, 'plain'))
 
 # 5. The two Settings rows: a neon gear and a neon star; the gold icon is retired.
 imageset('SettingsNeon', 'chitgram_settings_neon.png', rows['icon']('gear'))
