@@ -54,7 +54,7 @@ extension ChatListControllerImpl {
     }
 
     /// Chitgram's chat list menu (Android: the header ⋮ menu, after Night mode): what people share first (the neon
-    /// card), then the auto messenger and the roulettes.
+    /// card, the year recap), then the auto messenger and the roulettes.
     func chitgramOpenMenu(sourceView: UIView) {
         let context = self.context
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -65,6 +65,12 @@ extension ChatListControllerImpl {
         }, action: { [weak self] _, f in
             f(.dismissWithoutContent)
             self?.push(chitgramNeonCardController(context: context))
+        })))
+        items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(896) + " \(chitgramWrappedYear())", icon: { theme in
+            return generateTintedImage(image: UIImage(systemName: "chart.bar"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] _, f in
+            f(.dismissWithoutContent)
+            self?.push(chitgramWrappedController(context: context))
         })))
         items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(463), icon: { theme in
             return generateTintedImage(image: UIImage(systemName: "clock.arrow.circlepath"), color: theme.contextMenu.primaryColor)

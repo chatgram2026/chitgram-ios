@@ -110,7 +110,7 @@ private enum NovagramEntry: ItemListNodeEntry {
     // Chitgram: a row of the first page opening one of Android's five sections (FenixSettings.section).
     case chitgramPage(PresentationTheme, Int32, String, String)
     // Chitgram: a feature at the top of the first page, with a line under its title (FenixSettings.fillMain: Neon
-    // card, then the year recap and the neon theme as they come); its `ChitgramFirstPageFeature` raw value.
+    // card, Year recap, then the neon theme when it comes); its `ChitgramFirstPageFeature` raw value.
     case chitgramFeature(PresentationTheme, Int32, String, String)
     // Chitgram: the keyword watch (Android: Chitgram settings, "Keyword watch").
     case keywordWatch(PresentationTheme, String)
@@ -1914,7 +1914,7 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
 
     // Chitgram: the first page's features (Android 1.0.18 FenixSettings.fillMain), then a row per section.
     for feature in ChitgramFirstPageFeature.allCases {
-        entries.append(.chitgramFeature(presentationData.theme, feature.rawValue, ChitgramStrings.get(feature.titleId), ChitgramStrings.get(feature.subtitleId)))
+        entries.append(.chitgramFeature(presentationData.theme, feature.rawValue, feature.title, ChitgramStrings.get(feature.subtitleId)))
     }
     for section in ChitgramSettingsPage.sections {
         entries.append(.chitgramPage(presentationData.theme, section.rawValue, ChitgramStrings.get(section.titleId), ChitgramStrings.get(section.subtitleId)))
@@ -1982,11 +1982,15 @@ public enum ChitgramSettingsPage: Int32 {
 /// Chitgram: the features at the top of the first page, in Android's order (FenixSettings.fillMain).
 enum ChitgramFirstPageFeature: Int32, CaseIterable {
     case neonCard = 0
+    case wrapped = 1
 
-    var titleId: Int {
+    /// The row's title; the year recap's says its year, as Android's row shows it.
+    var title: String {
         switch self {
         case .neonCard:
-            return 935
+            return ChitgramStrings.get(935)
+        case .wrapped:
+            return ChitgramStrings.get(896) + " \(chitgramWrappedYear())"
         }
     }
 
@@ -1994,14 +1998,18 @@ enum ChitgramFirstPageFeature: Int32, CaseIterable {
         switch self {
         case .neonCard:
             return 949
+        case .wrapped:
+            return 898
         }
     }
 
-    /// The same icon as the feature's row in the Settings tab.
+    /// The neon card's is the same as its row's in the Settings tab; the year recap's is Android's chart on purple.
     var icon: UIImage? {
         switch self {
         case .neonCard:
             return ChitgramSectionRow.neonCard.icon
+        case .wrapped:
+            return chitgramSettingsIcon(systemName: "chart.bar.fill", color: ChitgramIconColor.purple)
         }
     }
 }
@@ -2053,7 +2061,7 @@ private let chitgramAndroidSections: [(titleId: Int?, page: ChitgramSettingsPage
     (353, .voice),      // 11 Round video
     (880, .notify),     // 12 Notifications
     (269, .notify),     // 13 Message reminder
-    (nil, .main),       // 14 Neon card (then the year recap and the neon theme)
+    (nil, .main),       // 14 Neon card, Year recap (then the neon theme)
     (nil, .main),       // 15 The five sections
     (nil, .main)        // 16 Rate, Feedback
 ]
@@ -3280,6 +3288,8 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
         switch ChitgramFirstPageFeature(rawValue: feature) {
         case .neonCard?:
             pushControllerImpl?(chitgramNeonCardController(context: context))
+        case .wrapped?:
+            pushControllerImpl?(chitgramWrappedController(context: context))
         case nil:
             break
         }

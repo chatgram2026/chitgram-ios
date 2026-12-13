@@ -93,7 +93,8 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   switch 247 on Ko'rinish, device-only key `streak_enabled`), and the neon card (`ChitgramNeonCard*.swift`: one painter
   for the screen, the picture and the H.264 video; Settings › Chitgram, the first page's top block
   `ChitgramFirstPageFeature`, the chat list "⋯" menu; Instagram and TikTok through the share sheet, as they need an
-  app id). Next, in the brief's order: year recap (a `ChitgramFirstPageFeature` and a menu item too), neon theme. Nothing on iOS may delete or rewrite
+  app id), and the year recap (`ChitgramWrapped*.swift`, counted by `chitgramWrappedCount` in TelegramCore; the top
+  block and the chat list menu). Next, in the brief's order: neon theme. Nothing on iOS may delete or rewrite
   `#chitgram_history` scheduled messages in Saved Messages (the settings and auto messenger copies only touch their
   own tags).
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a

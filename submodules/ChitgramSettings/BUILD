@@ -39,6 +39,9 @@ swift_library(
         "//submodules/AvatarNode:AvatarNode",
         "//submodules/DeviceAccess:DeviceAccess",
         "//submodules/OverlayStatusController:OverlayStatusController",
+        # The year recap leaves the names of hidden and locked chats off its cards.
+        "//submodules/Novagram/ChatLock:NovagramChatLock",
+        "//submodules/Novagram/SecretVault:NovagramSecretVault",
         "//submodules/Novagram/ReviewPromptKit:NovagramReviewPromptCore",
     ],
     visibility = [
