@@ -171,6 +171,7 @@ enum PeerInfoSettingsSection {
     case chatFolders
     case novagramMessenger
     case chitgramPremium
+    case chitgramNeonCard
     case chitgramVoiceRoulette
     case chitgramChatRoulette
     case chitgramAppCache

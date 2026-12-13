@@ -35,6 +35,10 @@ swift_library(
         "//submodules/TelegramUI/Components/Premium/PremiumStarComponent",
         "//submodules/ConfettiEffect:ConfettiEffect",
         "//submodules/ShareController:ShareController",
+        # The neon card: the account's own photo, the save to Photos, the spinner while its video is made.
+        "//submodules/AvatarNode:AvatarNode",
+        "//submodules/DeviceAccess:DeviceAccess",
+        "//submodules/OverlayStatusController:OverlayStatusController",
         "//submodules/Novagram/ReviewPromptKit:NovagramReviewPromptCore",
     ],
     visibility = [

@@ -53,13 +53,19 @@ extension ChatListControllerImpl {
         snowView.updateRunning()
     }
 
-    /// Chitgram's chat list menu (Android: the header ⋮ menu, after Night mode): the auto messenger, then the
-    /// roulettes.
+    /// Chitgram's chat list menu (Android: the header ⋮ menu, after Night mode): what people share first (the neon
+    /// card), then the auto messenger and the roulettes.
     func chitgramOpenMenu(sourceView: UIView) {
         let context = self.context
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
         ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
         var items: [ContextMenuItem] = []
+        items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(935), icon: { theme in
+            return generateTintedImage(image: UIImage(systemName: "qrcode"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] _, f in
+            f(.dismissWithoutContent)
+            self?.push(chitgramNeonCardController(context: context))
+        })))
         items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(463), icon: { theme in
             return generateTintedImage(image: UIImage(systemName: "clock.arrow.circlepath"), color: theme.contextMenu.primaryColor)
         }, action: { [weak self] _, f in

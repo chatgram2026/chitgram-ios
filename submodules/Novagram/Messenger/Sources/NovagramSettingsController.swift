@@ -109,6 +109,9 @@ private enum NovagramEntry: ItemListNodeEntry {
     case chitgramFooter(Int32, String)
     // Chitgram: a row of the first page opening one of Android's five sections (FenixSettings.section).
     case chitgramPage(PresentationTheme, Int32, String, String)
+    // Chitgram: a feature at the top of the first page, with a line under its title (FenixSettings.fillMain: Neon
+    // card, then the year recap and the neon theme as they come); its `ChitgramFirstPageFeature` raw value.
+    case chitgramFeature(PresentationTheme, Int32, String, String)
     // Chitgram: the keyword watch (Android: Chitgram settings, "Keyword watch").
     case keywordWatch(PresentationTheme, String)
     case messagingFooter(PresentationTheme, String)
@@ -216,8 +219,10 @@ private enum NovagramEntry: ItemListNodeEntry {
             return chitgramAndroidSectionId(index)
         case .chitgramClearHistory:
             return chitgramAndroidSectionId(3)
-        case .chitgramPage:
+        case .chitgramFeature:
             return chitgramAndroidSectionId(14)
+        case .chitgramPage:
+            return chitgramAndroidSectionId(15)
         case .chitgramAction:
             return NovagramSection.features.rawValue
         case let .chitgramFooter(index, _):
@@ -265,6 +270,8 @@ private enum NovagramEntry: ItemListNodeEntry {
             return 450 + index
         case let .chitgramPage(_, page, _, _):
             return 480 + page
+        case let .chitgramFeature(_, feature, _, _):
+            return 470 + feature
         // Chat
         case .chatHeader:                return 0
         case .calls:                     return 1
@@ -384,8 +391,10 @@ private enum NovagramEntry: ItemListNodeEntry {
             return 99_000 + Int(id)
         case let .chitgramFooter(index, _):
             return chitgramAndroidOrder(index, 900)
+        case let .chitgramFeature(_, feature, _, _):
+            return chitgramAndroidOrder(14, Int(feature) * 10 + 10)
         case let .chitgramPage(_, page, _, _):
-            return chitgramAndroidOrder(14, Int(page) * 10)
+            return chitgramAndroidOrder(15, Int(page) * 10)
         case .callDataSaving:
             return 97 * 10 + 5
         case .callRecording:
@@ -420,6 +429,8 @@ private enum NovagramEntry: ItemListNodeEntry {
             if case let .chitgramFooter(rhsIndex, rhsText) = rhs, lhsIndex == rhsIndex, lhsText == rhsText { return true } else { return false }
         case let .chitgramPage(lhsTheme, lhsPage, lhsTitle, lhsSubtitle):
             if case let .chitgramPage(rhsTheme, rhsPage, rhsTitle, rhsSubtitle) = rhs, lhsTheme === rhsTheme, lhsPage == rhsPage, lhsTitle == rhsTitle, lhsSubtitle == rhsSubtitle { return true } else { return false }
+        case let .chitgramFeature(lhsTheme, lhsFeature, lhsTitle, lhsSubtitle):
+            if case let .chitgramFeature(rhsTheme, rhsFeature, rhsTitle, rhsSubtitle) = rhs, lhsTheme === rhsTheme, lhsFeature == rhsFeature, lhsTitle == rhsTitle, lhsSubtitle == rhsSubtitle { return true } else { return false }
         case let .chatHeader(lhsText):
             if case let .chatHeader(rhsText) = rhs, lhsText == rhsText { return true } else { return false }
         case let .calls(lhsTheme, lhsTitle):
@@ -713,6 +724,10 @@ private enum NovagramEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: chitgramPageIcon(page), title: title, label: subtitle, labelStyle: .multilineDetailText, sectionId: self.section, style: .blocks, action: {
                 arguments.openChitgramPage(page)
             }, tag: ChitgramSettingsPageTag(page: page))
+        case let .chitgramFeature(_, feature, title, subtitle):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, icon: ChitgramFirstPageFeature(rawValue: feature)?.icon, title: title, label: subtitle, labelStyle: .multilineDetailText, sectionId: self.section, style: .blocks, action: {
+                arguments.openChitgramFeature(feature)
+            }, tag: self.novagramTag)
         // ─── ACCOUNTLAR ───
         case let .accountsHeader(text):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: text, sectionId: self.section)
@@ -1897,7 +1912,10 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     entries.append(.chitgramAction(presentationData.theme, 253, ChitgramStrings.get(860), ""))
     entries.append(.chitgramAction(presentationData.theme, 254, ChitgramStrings.get(861), ""))
 
-    // Chitgram: the first page's rows, one per section (Android 1.0.18 FenixSettings.fillMain).
+    // Chitgram: the first page's features (Android 1.0.18 FenixSettings.fillMain), then a row per section.
+    for feature in ChitgramFirstPageFeature.allCases {
+        entries.append(.chitgramFeature(presentationData.theme, feature.rawValue, ChitgramStrings.get(feature.titleId), ChitgramStrings.get(feature.subtitleId)))
+    }
     for section in ChitgramSettingsPage.sections {
         entries.append(.chitgramPage(presentationData.theme, section.rawValue, ChitgramStrings.get(section.titleId), ChitgramStrings.get(section.subtitleId)))
     }
@@ -1961,6 +1979,33 @@ public enum ChitgramSettingsPage: Int32 {
     }
 }
 
+/// Chitgram: the features at the top of the first page, in Android's order (FenixSettings.fillMain).
+enum ChitgramFirstPageFeature: Int32, CaseIterable {
+    case neonCard = 0
+
+    var titleId: Int {
+        switch self {
+        case .neonCard:
+            return 935
+        }
+    }
+
+    var subtitleId: Int {
+        switch self {
+        case .neonCard:
+            return 949
+        }
+    }
+
+    /// The same icon as the feature's row in the Settings tab.
+    var icon: UIImage? {
+        switch self {
+        case .neonCard:
+            return ChitgramSectionRow.neonCard.icon
+        }
+    }
+}
+
 /// Chitgram: marks a section row of the first page, for the tour.
 struct ChitgramSettingsPageTag: ItemListItemTag, Equatable {
     let page: Int32
@@ -2008,8 +2053,9 @@ private let chitgramAndroidSections: [(titleId: Int?, page: ChitgramSettingsPage
     (353, .voice),      // 11 Round video
     (880, .notify),     // 12 Notifications
     (269, .notify),     // 13 Message reminder
-    (nil, .main),       // 14 The five sections
-    (nil, .main)        // 15 Rate, Feedback
+    (nil, .main),       // 14 Neon card (then the year recap and the neon theme)
+    (nil, .main),       // 15 The five sections
+    (nil, .main)        // 16 Rate, Feedback
 ]
 
 private func chitgramAndroidSectionId(_ index: Int32) -> ItemListSectionId {
@@ -2125,9 +2171,9 @@ private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListS
         place = (13, 900)
     // First page, last block: Rate Chitgram, Send feedback.
     case let .chitgramAction(_, id, _, _) where id == 253:
-        place = (15, 10)
+        place = (16, 10)
     case let .chitgramAction(_, id, _, _) where id == 254:
-        place = (15, 20)
+        place = (16, 20)
     default:
         place = nil
     }
@@ -2389,6 +2435,7 @@ private final class NovagramSettingsArguments {
     var openClearSavedHistory: () -> Void = {}
     var openChitgramAction: (Int32) -> Void = { _ in }
     var openChitgramPage: (Int32) -> Void = { _ in }
+    var openChitgramFeature: (Int32) -> Void = { _ in }
 
     init(openAccounts: @escaping () -> Void, openAbout: @escaping () -> Void, openNovagramBots: @escaping () -> Void, openCalls: @escaping () -> Void, updateShowDeletedMessages: @escaping (Bool) -> Void, updateHideFolders: @escaping (Bool) -> Void, updateShowStories: @escaping (Bool) -> Void, updateShowMutualContactSymbol: @escaping (Bool) -> Void, updateShowGhostMode: @escaping (Bool) -> Void, updateShowViewFirstMessage: @escaping (Bool) -> Void, updateLongPressCameraSelection: @escaping (Bool) -> Void, updateEditedHistoryEnabled: @escaping (Bool) -> Void, updateRoundVideoFromGallery: @escaping (Bool) -> Void, updateForwardHideNames: @escaping (Bool) -> Void, updateUnlimitedPins: @escaping (Bool) -> Void, updateCallDataSaving: @escaping (Bool) -> Void, updateTranslateMessages: @escaping (Bool) -> Void, openTranslationSettings: @escaping () -> Void, openTextStyleSettings: @escaping () -> Void, openAutoTextSettings: @escaping () -> Void, openAutoTranslateSettings: @escaping () -> Void, updateSttEnabled: @escaping (Bool) -> Void, openSttLanguageSettings: @escaping () -> Void, updateBlockForeignUsers: @escaping (Bool) -> Void, updateEnableNovagramProxy: @escaping (Bool) -> Void, updateChatLockMaster: @escaping (Bool) -> Void, updateSecretVault: @escaping (Bool) -> Void, updateSecretVaultBiometric: @escaping (Bool) -> Void, updateWhiteThemeAccent: @escaping (Bool) -> Void, updateVoiceTranslate: @escaping (Bool) -> Void, updateAutoDownloadDisabled: @escaping (Bool) -> Void, updateSendTranslateConfirm: @escaping (Bool) -> Void, updateSendConfirmEnabled: @escaping (Bool) -> Void, updateAutoStickerEnabled: @escaping (Bool) -> Void, updateHeartEffectEnabled: @escaping (Bool) -> Void, updateReminderEnabled: @escaping (Bool) -> Void, openReminderTimeSettings: @escaping () -> Void, openReminderSoundSettings: @escaping () -> Void, addRecommendedFolders: @escaping () -> Void, openFolderStyle: @escaping () -> Void, updateChannelHistory: @escaping (Bool) -> Void, updateSettingsLinks: @escaping (Bool) -> Void, shareNovagramProLink: @escaping () -> Void, updateAutoAccept: @escaping (Bool) -> Void, updateAdminFolders: @escaping (Bool) -> Void, updateFoldersPrompt: @escaping (Bool) -> Void, updateShowAds: @escaping (Bool) -> Void, updateAdEventsOff: @escaping (Bool) -> Void, updateCurrencyRatesView: @escaping (Bool) -> Void, updateAdsPanel: @escaping (Bool) -> Void, updateStoryUnlock: @escaping (Bool) -> Void, updateTranslateChatsUnlock: @escaping (Bool) -> Void, openCarPlay: @escaping () -> Void) {
         self.openAccounts = openAccounts
@@ -3227,6 +3274,14 @@ public func novagramSettingsController(context: AccountContext, highlightFeature
     arguments.openChitgramPage = { page in
         if let page = ChitgramSettingsPage(rawValue: page) {
             pushControllerImpl?(novagramSettingsController(context: context, page: page))
+        }
+    }
+    arguments.openChitgramFeature = { feature in
+        switch ChitgramFirstPageFeature(rawValue: feature) {
+        case .neonCard?:
+            pushControllerImpl?(chitgramNeonCardController(context: context))
+        case nil:
+            break
         }
     }
     arguments.openClearSavedHistory = {

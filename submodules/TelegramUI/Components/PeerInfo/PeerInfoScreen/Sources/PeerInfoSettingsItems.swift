@@ -284,8 +284,8 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     
     let novagramLangCode = NovagramL10n.languageKey(for: presentationData.strings)
     // Chitgram: the "Chitgram" section, its header and rows in Android 1.0.18's order (SettingsActivity: Chitgram
-    // settings, Premium, About, each with a line under its title; the roulettes, App theme, App cache and Chat finder
-    // left the section). "Chitgram settings" opens the Chitgram settings screen.
+    // settings, Premium, Neon card, About, each with a line under its title; the roulettes, App theme, App cache and
+    // Chat finder left the section). "Chitgram settings" opens the Chitgram settings screen.
     ChitgramStrings.setLanguageCode(presentationData.strings.primaryComponent.languageCode)
     items[.novagramMessenger]!.append(PeerInfoScreenHeaderItem(id: "chitgram_header", text: chitgramSectionTitle))
     for row in ChitgramSectionRow.visibleRows {
@@ -295,6 +295,8 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
             section = .novagramMessenger
         case .premium:
             section = .chitgramPremium
+        case .neonCard:
+            section = .chitgramNeonCard
         case .about:
             section = .chitgramAbout
         }

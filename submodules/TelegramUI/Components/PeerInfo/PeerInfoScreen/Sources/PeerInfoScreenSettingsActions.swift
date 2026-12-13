@@ -79,6 +79,8 @@ extension PeerInfoScreenNode {
             push(novagramSettingsController(context: self.context))
         case .chitgramPremium:
             push(chitgramPremiumController(context: self.context))
+        case .chitgramNeonCard:
+            push(chitgramNeonCardController(context: self.context))
         case .chitgramAbout:
             push(chitgramAboutController(context: self.context))
         case .chitgramAppCache:
