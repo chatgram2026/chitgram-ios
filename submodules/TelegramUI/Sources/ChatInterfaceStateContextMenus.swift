@@ -1541,6 +1541,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         f(.default)
                     })))
                 }
+                // Chitgram: "Lotin ↔ Kirill" (891) shows the message in the other Uzbek alphabet (Android `UzTranslit`).
+                if chitgramOffersTranslit(messageText) {
+                    actions.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(891), icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
+                    }, action: { c, _ in
+                        c?.dismiss(completion: {
+                            controllerInteraction.presentController(chitgramTranslitAlert(context: context, text: messageText, copied: {
+                                controllerInteraction.displayUndo(.copy(text: chatPresentationInterfaceState.strings.Conversation_TextCopied))
+                            }), nil)
+                        })
+                    })))
+                }
                 
                 if isSpeakSelectionEnabled() && !messageText.isEmpty {
                     actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuSpeak, icon: { theme in

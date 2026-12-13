@@ -12,6 +12,7 @@ import TopMessageReactions
 import ReactionSelectionNode
 import ChatControllerInteraction
 import ChatSendAudioMessageContextPreview
+import ChitgramSettings
 
 extension ChatSendMessageEffect {
     convenience init(_ effect: ChatSendMessageActionSheetController.SendParameters.Effect) {
@@ -30,6 +31,21 @@ private func makeRichTextSendPreview(context: AccountContext, content: ChatInput
         return nil
     }
     return ChatSendMessageRichTextPreview(context: context, instantPage: instantPage(from: content))
+}
+
+// Chitgram: "Kirillga o'girish" / "Lotinga o'girish" (894 / 895) at the end of the send button's menu turns what is
+// typed into the other Uzbek alphabet (Android `UzTranslit.convertInPlace`).
+private func chitgramAddTranslitAction(_ controller: ChatSendMessageActionSheetController, selfController: ChatControllerImpl) {
+    guard let controller = controller as? ChatSendMessageContextScreen, let title = chitgramTranslitInputTitle(selfController.presentationInterfaceState.interfaceState.effectiveInputState.inputText.string) else {
+        return
+    }
+    controller.chitgramExtraAction = (title, { [weak selfController] in
+        selfController?.updateChatPresentationInterfaceState(animated: true, interactive: true, {
+            return $0.updatedInterfaceState { interfaceState in
+                return interfaceState.withUpdatedEffectiveInputState(chitgramTranslitInputState(interfaceState.effectiveInputState))
+            }
+        })
+    })
 }
 
 func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, node: ASDisplayNode, gesture: ContextGesture) {
@@ -188,6 +204,7 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                 isPremium: hasPremium,
                 richTextPreview: makeRichTextSendPreview(context: selfController.context, content: editMessage.inputState.content, mediaPreview: mediaPreview)
             )
+            chitgramAddTranslitAction(controller, selfController: selfController) // Chitgram
             selfController.sendMessageActionsController = controller
             if layout.isNonExclusive {
                 selfController.present(controller, in: .window(.root))
@@ -308,6 +325,7 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                     return makeRichTextSendPreview(context: selfController.context, content: selfController.presentationInterfaceState.interfaceState.composeInputState.content, mediaPreview: mediaPreview)
                 }()
             )
+            chitgramAddTranslitAction(controller, selfController: selfController) // Chitgram
             selfController.sendMessageActionsController = controller
             if layout.isNonExclusive {
                 selfController.present(controller, in: .window(.root))

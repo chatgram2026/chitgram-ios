@@ -674,6 +674,16 @@ final class ChatSendMessageContextScreenComponent: Component {
                     }
                 )))
             }
+            // Chitgram: the chat's own last row (Lotin ↔ Kirill for what is typed, Android `UzTranslit`).
+            if let chitgramExtra = (environment.controller() as? ChatSendMessageContextScreen)?.chitgramExtraAction {
+                let chitgramAction = chitgramExtra.1
+                items.append(.action(ContextMenuActionItem(id: AnyHashable("chitgramExtra"), text: chitgramExtra.0, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.contextMenu.primaryColor)
+                }, action: { [weak self] _, _ in
+                    self?.environment?.controller()?.dismiss()
+                    chitgramAction()
+                })))
+            }
             
             if case .separator = items.last {
                 items.removeLast()
@@ -1489,6 +1499,9 @@ public class ChatSendMessageContextScreen: ViewControllerComponentContainer, Cha
     private var processedDidDisappear: Bool = false
     
     private var isActiveDisposable: Disposable?
+    
+    /// Chitgram: a last row the chat adds before presenting (title, action); see the items.
+    public var chitgramExtraAction: (String, () -> Void)?
     
     override public var overlayWantsToBeBelowKeyboard: Bool {
         if let componentView = self.node.hostView.componentView as? ChatSendMessageContextScreenComponent.View {
