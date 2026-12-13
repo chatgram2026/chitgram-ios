@@ -11,6 +11,7 @@ import MultiAnimationRenderer
 import TelegramCore
 import ComponentDisplayAdapters
 import AccountContext
+import ChitgramNewYear
 
 private let titleFont = Font.with(size: 17.0, design: .regular, weight: .semibold, traits: [.monospacedNumbers])
 
@@ -27,6 +28,8 @@ public struct NetworkStatusTitle: Equatable {
     public var isPasscodeSet: Bool
     public var isManuallyLocked: Bool
     public var peerStatus: Status?
+    // Chitgram: the main chat list's title wears the New Year hat (ChitgramNewYear).
+    public var chitgramHat: Bool = false
     
     public init(
         text: String,
@@ -50,6 +53,7 @@ public struct NetworkStatusTitle: Equatable {
 public final class ChatListTitleView: UIView, NavigationBarTitleView, NavigationBarTitleTransitionNode {
     private let context: AccountContext
     public let titleNode: ImmediateTextNode
+    private let chitgramHatView = ChitgramNewYearHatView() // Chitgram: the New Year hat
     private let lockView: ChatListTitleLockView
     private weak var lockSnapshotView: UIView?
     private let activityIndicator: ActivityIndicator
@@ -374,6 +378,8 @@ public final class ChatListTitleView: UIView, NavigationBarTitleView, Navigation
             titleTransition = .immediate
         }
         titleTransition.updateFrame(node: self.titleNode, frame: titleFrame)
+        // Chitgram: the New Year hat on the title's first letter (ChitgramNewYear).
+        self.chitgramHatView.update(host: self.titleNode.view, text: self.title.text, font: titleFont, color: self.theme.rootController.navigationBar.primaryTextColor, wears: self.title.chitgramHat)
         
         let proxyFrame = CGRect(origin: CGPoint(x: size.width - 9.0 - self.proxyNode.bounds.width, y: floor((size.height - self.proxyNode.bounds.height) / 2.0)), size: self.proxyNode.bounds.size)
         self.proxyNode.frame = proxyFrame

@@ -676,6 +676,7 @@ private enum NovagramEntry: ItemListNodeEntry {
         case let .shareNovagramProLink(_, title):           return (.shareLink, title)
         case let .storyUnlockEnabled(_, title, _, _, _):    return (.storySaving, title)
         case let .translateChatsUnlock(_, title, _, _, _):  return (.translateChatsUnlock, title)
+        case let .chitgramSwitch(_, id, _, title, _, _) where id == 246: return (.newYear, title)
 
         default:                                            return nil
         }
@@ -1876,6 +1877,9 @@ private func novagramSettingsEntries(presentationData: PresentationData, state: 
     for (id, key, titleId, textId) in chitgramMoreRows {
         entries.append(.chitgramSwitch(presentationData.theme, id, key.rawValue, ChitgramStrings.get(titleId), ChitgramStrings.get(textId), ChitgramPreferences.shared.bool(key)))
     }
+    // Chitgram: Android 1.0.18's New Year look (the hat on the chat list's title and the snow; ChitgramNewYear), on
+    // this device only.
+    entries.append(.chitgramSwitch(presentationData.theme, 246, ChitgramPreferences.Key.newYear.rawValue, ChitgramStrings.get(958), ChitgramStrings.get(959), ChitgramPreferences.shared.bool(.newYear)))
     entries.append(.chitgramClearHistory(presentationData.theme, ChitgramStrings.get(864), chitgramHistorySize))
     // Chitgram: Android's voice changer, for voice messages and for calls.
     entries.append(.chitgramAction(presentationData.theme, 250, ChitgramStrings.get(831), ChitgramVoiceChanger.messages.title()))
@@ -2072,6 +2076,8 @@ private func chitgramAndroidPlace(_ entry: NovagramEntry) -> (section: ItemListS
         place = (8, 35)
     case let .chitgramSwitch(_, id, _, _, _, _) where id == 242:
         place = (8, 36)
+    case let .chitgramSwitch(_, id, _, _, _, _) where id == 246:
+        place = (8, 38)
     case .addRecommendedFolders:
         place = (8, 50)
     case .foldersPrompt:
@@ -2259,12 +2265,17 @@ private func chitgramSwitchSymbol(_ key: String) -> String {
         return "waveform"
     case .silenceNonContacts:
         return "bell.slash.fill"
+    case .newYear:
+        return "snowflake"
     default:
         return "switch.2"
     }
 }
 
 private func chitgramSwitchColor(_ key: String) -> NovagramIconColor {
+    if key == ChitgramPreferences.Key.newYear.rawValue {
+        return .lightBlue
+    }
     return key.hasPrefix("confirm") ? .orange : .gray
 }
 
@@ -2292,6 +2303,7 @@ private let chitgramSettingsTourStops: [(feature: NovagramSettingsFeature, title
     (.autoDownload, 183, 196),
     // Ko'rinish
     (.hideFolders, 260, 261),
+    (.newYear, 958, 959),
     (.autoAccept, 263, 264),
     // Ovoz va kamera
     (.cameraPicker, 353, 354),

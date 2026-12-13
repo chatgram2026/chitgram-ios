@@ -15,6 +15,7 @@ swift_library(
         "//submodules/Novagram/StoryUnlock:NovagramStoryUnlock",
         "//submodules/ChitgramCore",
         "//submodules/ChitgramSettings",
+        "//submodules/ChitgramNewYear",
         "//submodules/Novagram/ChatLock:NovagramChatLock",
         "//submodules/Novagram/SecretVault:NovagramSecretVault",
         "//submodules/Novagram/ForeignUserBlock:NovagramForeignUserBlock",

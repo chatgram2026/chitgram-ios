@@ -95,6 +95,8 @@ public enum NovagramSettingsFeature: String, CaseIterable {
     // Slug avoids "unlock" on purpose — it surfaces in the share sheet, and no user-visible
     // string in this fork may read as circumventing a paid tier (Apple 3.1.1).
     case translateChatsUnlock = "translate-entire-chats"
+    // Chitgram: Android 1.0.18's New Year look
+    case newYear = "new-year"
     // The hidden ads row deliberately has no deep link: it is reachable only through the
     // 10-tap gesture + admin login.
 }

@@ -548,6 +548,11 @@ public final class StoryPeerListComponent: Component {
         public func titleFrame() -> CGRect {
             return self.titleView.frame
         }
+
+        // Chitgram: the title's picture, which the chat list header puts the New Year hat on (ChitgramNewYear).
+        public var chitgramTitleView: UIView {
+            return self.titleView
+        }
         
         public func lockViewFrame() -> CGRect? {
             if let titleLockView = self.titleLockView {

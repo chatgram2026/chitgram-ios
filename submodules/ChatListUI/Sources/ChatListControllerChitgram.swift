@@ -9,6 +9,7 @@ import TelegramPresentationData
 import UndoUI
 import ChitgramCore
 import ChitgramSettings
+import ChitgramNewYear
 
 /// The ⋯ button's menu points at the button itself.
 private final class ChitgramMenuReferenceContentSource: ContextReferenceContentSource {
@@ -26,6 +27,32 @@ private final class ChitgramMenuReferenceContentSource: ContextReferenceContentS
 }
 
 extension ChatListControllerImpl {
+    /// New Year snow over the main chat list (Android's SnowView over the main screen, `ChitgramNewYear`): a view on
+    /// top of the screen's own that takes no touches. It is made only in the season, and stops by itself when the
+    /// switch goes off, in Low Power Mode or while the chat list is off screen.
+    func chitgramUpdateSnow(layout: ContainerViewLayout) {
+        guard case .chatList(.root) = self.location, self.isNodeLoaded else {
+            return
+        }
+        let hostView = self.displayNode.view
+        let snowView: ChitgramSnowView
+        if let current = hostView.subviews.first(where: { $0 is ChitgramSnowView }) as? ChitgramSnowView {
+            snowView = current
+        } else if ChitgramNewYear.isSeason() {
+            snowView = ChitgramSnowView()
+            hostView.addSubview(snowView)
+        } else {
+            return
+        }
+        if hostView.subviews.last !== snowView {
+            hostView.bringSubviewToFront(snowView)
+        }
+        snowView.frame = CGRect(origin: CGPoint(), size: layout.size)
+        let theme = self.presentationData.theme
+        snowView.color = ChitgramNewYear.snowColor(isDark: theme.overallDarkAppearance, lightColor: theme.rootController.navigationBar.accentTextColor)
+        snowView.updateRunning()
+    }
+
     /// Chitgram's chat list menu (Android: the header ⋮ menu, after Night mode): the auto messenger, then the
     /// roulettes.
     func chitgramOpenMenu(sourceView: UIView) {

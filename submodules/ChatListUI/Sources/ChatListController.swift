@@ -3221,6 +3221,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.validLayout = layout
         
         self.updateLayout(layout: layout, transition: transition)
+        self.chitgramUpdateSnow(layout: layout) // Chitgram: New Year snow (ChitgramNewYear)
         
         if layout.inVoiceOver != wasInVoiceOver {
             self.chatListDisplayNode.scrollToTop()
@@ -7722,6 +7723,8 @@ private final class ChatListLocationContext {
                 self.proxyButton = nil
             }
             
+            // Chitgram: the New Year hat sits on the main chat list's title only (ChitgramNewYear).
+            titleContent.chitgramHat = isRoot
             self.chatListTitle = titleContent
             
             if case .chatList(.root) = self.location, checkProxy {

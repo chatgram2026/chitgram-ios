@@ -8,6 +8,7 @@ import ChatListTitleView
 import StoryPeerListComponent
 import TelegramCore
 import NavigationBarComponent
+import ChitgramNewYear
 
 /// The chat list's header: the generic navigation bar row (`NavigationBarComponent`) plus what only the chat
 /// list has: the story list, the chat-list title (network status, lock, emoji status) and the proxy button.
@@ -190,6 +191,7 @@ public final class ChatListHeaderComponent: Component {
 
         private let storyPeerListExternalState = StoryPeerListComponent.ExternalState()
         private var storyPeerList: ComponentView<Empty>?
+        private let chitgramStoryTitleHat = ChitgramNewYearHatView() // Chitgram: the New Year hat
         public var storyPeerAction: ((EnginePeer?) -> Void)?
         public var storyContextPeerAction: ((ContextExtractedContentContainingNode, ContextGesture, EnginePeer) -> Void)?
         public var storyComposeAction: ((CGFloat) -> Void)?
@@ -458,6 +460,10 @@ public final class ChatListHeaderComponent: Component {
                     environment: {},
                     containerSize: CGSize(width: centeredContentFrame.width, height: ChatListNavigationBar.storiesScrollHeight)
                 )
+                // Chitgram: the New Year hat on the story list's title, as on ChatListTitleView (ChitgramNewYear).
+                if let storyPeerListView = storyPeerList.view as? StoryPeerListComponent.View {
+                    self.chitgramStoryTitleHat.update(host: storyPeerListView.chitgramTitleView, text: primaryTitle, font: Font.semibold(17.0), color: component.theme.rootController.navigationBar.primaryTextColor, wears: component.primaryContent?.chatListTitle?.chitgramHat ?? false)
+                }
             } else if let storyPeerList = self.storyPeerList {
                 // Stories disabled: remove the storyPeerList view so it doesn't create blank space
                 self.storyPeerList = nil

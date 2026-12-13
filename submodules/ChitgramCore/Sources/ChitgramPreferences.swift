@@ -56,11 +56,14 @@ public final class ChitgramPreferences {
         // Notifications (Android ChatSounds): silence private chats with non-contacts, vibration in the open chat
         case silenceNonContacts = "silence_non_contacts"
         case chatVibrate = "chat_vibrate"
+        // The New Year look (Android: its own prefs file "chitgram_newyear", key "enabled"); this device only, so it is
+        // not in ChitgramCloud's shared keys.
+        case newYear = "newyear_enabled"
 
         /// Android's default for the key.
         public var defaultValue: Any {
             switch self {
-            case .hideStoryButtonInMenu, .roundCameraFront, .dictationMicEnabled:
+            case .hideStoryButtonInMenu, .roundCameraFront, .dictationMicEnabled, .newYear:
                 return true
             case .deletedCheckType, .reminderSound, .chatVibrate:
                 return 0
