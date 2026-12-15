@@ -62,8 +62,8 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   controller's view, `WindowContent.hitTest`), so the first open of Chitgram settings stayed dimmed and even Skip
   did nothing (the owner's report). Never add a view straight to the window; and the voice changer button on the 1:1 call screen, under the
   back button (`ChitgramCallVoiceChangerControl` in Novagram/Calls, owned by `PrivateCallScreen`, wired in
-  `CallControllerNodeV2`; lit while an effect is on). Not on iOS yet: Android's voice changer item in the group
-  call menu (group calls take the choice from Chitgram settings). Deleted and edited messages read as on Android, not
+  `CallControllerNodeV2`; lit while an effect is on), and (2026-12-15) the same item in the group call's menu
+  (`VideoChatScreenMoreMenu`). Deleted and edited messages read as on Android, not
   as Novagram had them (2026-12-02): a kept message's time row says the bin and "Deleted" (110; 111 in channels and
   supergroups) in red, then the message's own time (StringForMessageTimestampStatus ends the mark with U+2060 and
   ChatMessageDateAndStatusNode paints up to it); an edited message shows its newest three earlier versions above
@@ -100,6 +100,13 @@ unread reminder, auto-accept, …). Branch **`chitgram-nova`** starts from it.
   roulettes, only after asking the owner. Nothing on iOS may delete or rewrite
   `#chitgram_history` scheduled messages in Saved Messages (the settings and auto messenger copies only touch their
   own tags).
+- **Android 1.0.17's rules** (2026-12-15): "silence non-contacts" waits for the server's contact list and spares
+  777000 (`chitgramContactsSynced`); the open chat's vibration follows the chat's mute (it always did here:
+  `notificationMessages` leaves muted chats out); keyword-watch notifications follow the per-account switch and "all
+  accounts" and skip the secret folder, the hit stays in the list; a read held back by ghost mode is kept and sent
+  when reads are allowed again (`ChitgramGhostReads`); what asks the server starts 6 s after the app comes to the
+  screen and is cancelled when it leaves (`ChitgramAccountServices.sync`; badges 5 s, region proxy 8 s outside its
+  regions). Put new Chitgram network work into `sync`, never into that class's `init`.
 - **Settings shared with Android** (`ChitgramCloud`: a copy in Saved Messages, Android's format and keys). Where a
   feature is Novagram's, its `pro_messager` key is kept equal to Android's key by `ChitgramNovagramBridge`
   (ChitgramCore); a new shared Novagram setting needs a pair there. Badges (the blue "Ch" mark) read Firestore

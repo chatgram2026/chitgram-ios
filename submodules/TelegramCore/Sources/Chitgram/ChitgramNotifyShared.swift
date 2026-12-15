@@ -1,14 +1,39 @@
 import Foundation
 import Postbox
+import SwiftSignalKit
 
 // MARK: - Silence non-contacts (Android ChatSounds "Kontaktda yo'qlarni jim qilish")
 
 // The switch lives in ChitgramPreferences (`silence_non_contacts`) and the main app keeps every account's contact ids
 // beside it (`chitgram_contacts_<account record id>`), both in the app group's defaults, so the notification extension
 // can tell a contact from a stranger without opening the account's storage. Until the main app has written an
-// account's contacts once, nothing is silenced for it.
+// account's contacts once, nothing is silenced for it; and the main app writes them only after the server has answered
+// for the contact list (`chitgramContactsSynced`), so right after a login nobody looks like a stranger (Android 1.0.17:
+// `contactsLoaded`). Telegram's own chat with the login codes (777000) is never silenced.
 
 private let chitgramSilenceKey = "silence_non_contacts"
+private let chitgramServiceUserId: Int64 = 777000
+
+/// The accounts whose contact list is known to be whole since the app started. Main queue only.
+private var chitgramSyncedContacts = Set<PeerId>()
+private let chitgramSyncedContactsPromise = ValuePromise<Set<PeerId>>(Set(), ignoreRepeated: true)
+
+/// The server has answered for the account's contact list, and what it sent is stored (syncContactsOnce).
+func chitgramContactsDidSync(accountPeerId: PeerId) {
+    Queue.mainQueue().async {
+        chitgramSyncedContacts.insert(accountPeerId)
+        chitgramSyncedContactsPromise.set(chitgramSyncedContacts)
+    }
+}
+
+/// Whether the account's contact list has been checked with the server since the app started.
+public func chitgramContactsSynced(accountPeerId: PeerId) -> Signal<Bool, NoError> {
+    return chitgramSyncedContactsPromise.get()
+    |> map { accounts -> Bool in
+        return accounts.contains(accountPeerId)
+    }
+    |> distinctUntilChanged
+}
 
 /// The defaults key of an account's contact ids.
 public func chitgramContactsDefaultsKey(accountRecordId: Int64) -> String {
@@ -31,7 +56,7 @@ private func chitgramSharedDefaults() -> [UserDefaults] {
 /// Whether a notification from the private chat `peerId` must arrive without sound: the switch is on and the person
 /// is not among the account's contacts. Any process, any thread.
 public func chitgramShouldSilenceNonContact(accountRecordId: Int64, peerId: PeerId) -> Bool {
-    if peerId.namespace != Namespaces.Peer.CloudUser {
+    if peerId.namespace != Namespaces.Peer.CloudUser || peerId.id._internalGetInt64Value() == chitgramServiceUserId {
         return false
     }
     let suites = chitgramSharedDefaults()

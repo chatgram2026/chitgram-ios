@@ -67,8 +67,9 @@ public enum ChitgramCloud {
     private static var pushTimer: SwiftSignalKit.Timer?
     private static weak var lastContext: AccountContext?
 
-    /// At launch and on every return: start listening for changes and sync, at most every 10 minutes.
-    public static func onResume(context: AccountContext) {
+    /// Starts listening for changes of the shared settings. At once, unlike the sync itself, which waits a few seconds
+    /// after the app comes to the screen: a switch flipped in between must still reach the copy (Android `listen`).
+    public static func listen(context: AccountContext) {
         self.lastContext = context
         if self.observer == nil {
             self.observer = NotificationCenter.default.addObserver(forName: ChitgramPreferences.didChangeNotification, object: nil, queue: .main, using: { notification in
@@ -89,6 +90,11 @@ public enum ChitgramCloud {
                 timer.start()
             })
         }
+    }
+
+    /// A little after the app comes to the screen: sync, at most every 10 minutes.
+    public static func onResume(context: AccountContext) {
+        self.listen(context: context)
         let key = "chitgram_cloud_synced_\(context.account.peerId.toInt64())"
         if Date().timeIntervalSince1970 - self.defaults.double(forKey: key) < self.syncThrottle {
             return

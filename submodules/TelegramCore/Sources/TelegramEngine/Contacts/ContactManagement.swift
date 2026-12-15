@@ -12,7 +12,7 @@ private func md5(_ data: Data) -> Data {
     }
 }
 
-private func updatedRemoteContactPeers(network: Network, hash: Int64) -> Signal<(AccumulatedPeers, Int32)?, NoError> {
+private func updatedRemoteContactPeers(network: Network, hash: Int64, chitgramAnswered: @escaping () -> Void) -> Signal<(AccumulatedPeers, Int32)?, NoError> {
     return network.request(Api.functions.contacts.getContacts(hash: hash), automaticFloodWait: false)
     |> map(Optional.init)
     |> `catch` { _ -> Signal<Api.contacts.Contacts?, NoError> in
@@ -22,6 +22,7 @@ private func updatedRemoteContactPeers(network: Network, hash: Int64) -> Signal<
         guard let result = result else {
             return nil
         }
+        chitgramAnswered() // Chitgram
         switch result {
         case .contactsNotModified:
             return nil
@@ -51,9 +52,14 @@ func syncContactsOnce(network: Network, postbox: Postbox, accountPeerId: PeerId)
         return hashForCountAndIds(count: totalCount, ids: peerIds.map({ $0.id._internalGetInt64Value() }).sorted())
     }
 
+    // Chitgram: the list counts as loaded once the server has answered and the answer is stored ("silence
+    // non-contacts" waits for it, chitgramContactsSynced).
+    let chitgramHasAnswer = Atomic<Bool>(value: false)
     let updatedPeers = initialContactPeerIdsHash
     |> mapToSignal { hash -> Signal<(AccumulatedPeers, Int32)?, NoError> in
-        return updatedRemoteContactPeers(network: network, hash: hash)
+        return updatedRemoteContactPeers(network: network, hash: hash, chitgramAnswered: {
+            let _ = chitgramHasAnswer.swap(true)
+        })
     }
 
     let appliedUpdatedPeers = updatedPeers
@@ -94,6 +100,11 @@ func syncContactsOnce(network: Network, postbox: Postbox, accountPeerId: PeerId)
     }
     
     return appliedUpdatedPeers
+    |> afterCompleted {
+        if chitgramHasAnswer.with({ $0 }) {
+            chitgramContactsDidSync(accountPeerId: accountPeerId)
+        }
+    }
 }
 
 func _internal_deleteContactPeerInteractively(account: Account, peerId: PeerId) -> Signal<Never, NoError> {

@@ -19,6 +19,9 @@ import TelegramPresentationData
 import ComponentFlow
 import MultilineTextComponent
 import AVFoundation
+import ChitgramCore
+import ChitgramVoice
+import ChitgramVoiceUI
 
 private func resolvedEmojiKey(data: Data) -> [String] {
     let resolvedKey = stringForEmojiHashOfData(data, 4) ?? []
@@ -304,6 +307,22 @@ extension VideoChatScreenComponent.View {
                     AVCaptureDevice.showSystemUserInterface(.microphoneModes)
                 })))
             }
+            // Chitgram: the voice changer, after the noise item as in Android's menu of a group call (GroupCallActivity):
+            // the effects in a sheet from the bottom; the call's audio follows the choice at once.
+            ChitgramStrings.setLanguageCode(environment.strings.primaryComponent.languageCode)
+            items.append(.action(ContextMenuActionItem(text: ChitgramStrings.get(810), textColor: .primary, textLayout: .secondLineWithValue(ChitgramVoiceChanger.calls.title()), icon: { theme in
+                return generateTintedImage(image: UIImage(systemName: "waveform", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17.0, weight: .medium)), color: theme.actionSheet.primaryTextColor)
+            }, action: { [weak self] _, f in
+                f(.default)
+                
+                guard let self, let environment = self.environment, let currentCall = self.currentCall else {
+                    return
+                }
+                let presentationData = currentCall.accountContext.sharedContext.currentPresentationData.with({ $0 }).withUpdated(theme: environment.theme)
+                chitgramPresentVoiceChangerSheet(presentationData: presentationData, forCall: true, present: { [weak self] controller in
+                    self?.environment?.controller()?.present(controller, in: .window(.root))
+                })
+            })))
         }
         
         if let members = self.members, members.participants.contains(where: { $0.videoDescription != nil || $0.presentationDescription != nil }) {

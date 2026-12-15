@@ -24,6 +24,9 @@ public enum ChitgramBadgeService {
     /// After the poll was refused (rules, no service) it is tried again only after this.
     private static let liveRetry: Double = 60 * 60
     private static let livePageSize = 300
+    /// The official list and the foreground poll wait this long after the app comes to the screen: it is busy with the
+    /// chats until then (Android: 5 s before the first lookup).
+    private static let startDelay: Double = 5.0
     private static var liveRunning = false
     private static var liveGeneration = 0
     private static var liveEvents = 0
@@ -65,7 +68,9 @@ public enum ChitgramBadgeService {
             ChitgramBadges.shared.lookup = { ids in
                 self.lookup(ids)
             }
-            self.loadOfficial()
+            DispatchQueue.main.asyncAfter(deadline: .now() + self.startDelay, execute: {
+                self.loadOfficial()
+            })
             let center = NotificationCenter.default
             let _ = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: { _ in
                 self.startLive()
@@ -220,7 +225,10 @@ public enum ChitgramBadgeService {
         self.liveRunning = true
         self.liveEvents = 0
         self.liveGeneration += 1
-        self.pollLive(generation: self.liveGeneration)
+        let generation = self.liveGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + self.startDelay, execute: {
+            self.pollLive(generation: generation)
+        })
     }
 
     private static func stopLive() {

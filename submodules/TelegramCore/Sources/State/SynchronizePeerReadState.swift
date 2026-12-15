@@ -212,6 +212,12 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
                         case let .idBased(localMaxIncomingReadId, _, _, _, _):
                             if case let .idBased(updatedMaxIncomingReadId, _, _, updatedCount, updatedMarkedUnread) = readState {
                                 if localReadMarkIsAheadOfServer(localMaxIncomingReadId: localMaxIncomingReadId, serverMaxIncomingReadId: updatedMaxIncomingReadId, serverCount: updatedCount, serverMarkedUnread: updatedMarkedUnread) {
+                                    // Chitgram: ghost mode keeps the read from the server, so the server will not catch
+                                    // up while it is on: asking again would go on without a pause.
+                                    if isNovagramGhostModeActive {
+                                        transaction.confirmSynchronizedIncomingReadState(peerId)
+                                        return nil
+                                    }
                                     return .retry
                                     }
                                 }
@@ -267,6 +273,10 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
         if maxIncomingReadIndex.timestamp <= 0 {
             return .single(readState)
         }
+        // Chitgram: ghost mode hides the read in a secret chat too (Android MessagesController.completeReadTask).
+        if isNovagramGhostModeActive {
+            return .single(readState)
+        }
         return inputSecretChat(postbox: postbox, peerId: peerId)
         |> mapToSignal { inputPeer -> Signal<PeerReadState, PeerReadStateValidationError> in
             // A rejected push must not be retried: the operation is only cleared once it
@@ -291,6 +301,8 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
                 switch readState {
                 case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
                     if isNovagramGhostModeActive {
+                        // Chitgram: remembered, and sent when reads are allowed again (ChitgramGhostReads).
+                        ChitgramGhostReads.record(accountPeerId: stateManager.accountPeerId, peerId: peerId, maxId: maxIncomingReadId)
                         return Signal<PeerReadState, PeerReadStateValidationError>.single(readState)
                     }
                     var pushSignal: Signal<Void, NoError> = network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId))
@@ -324,6 +336,8 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
                 switch readState {
                 case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
                     if isNovagramGhostModeActive {
+                        // Chitgram: remembered, and sent when reads are allowed again (ChitgramGhostReads).
+                        ChitgramGhostReads.record(accountPeerId: stateManager.accountPeerId, peerId: peerId, maxId: maxIncomingReadId)
                         return Signal<PeerReadState, PeerReadStateValidationError>.single(readState)
                     }
                     var pushSignal: Signal<Void, NoError> = network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId))

@@ -35,6 +35,10 @@ public func novagramForceReadHistory(account: Account, peerId: PeerId) -> Signal
         }
         if let inputChannel = apiInputChannel(peer) {
             return account.network.request(Api.functions.channels.readHistory(channel: inputChannel, maxId: maxId))
+            |> afterNext { _ in
+                // Chitgram: the server has this read now.
+                ChitgramGhostReads.sent(accountPeerId: account.peerId, peerId: peerId, maxId: maxId)
+            }
             |> `catch` { _ -> Signal<Api.Bool, NoError> in
                 return .complete()
             }
@@ -51,6 +55,7 @@ public func novagramForceReadHistory(account: Account, peerId: PeerId) -> Signal
                     case let .affectedMessages(affectedMessagesData):
                         account.stateManager.addUpdateGroups([.updatePts(pts: affectedMessagesData.pts, ptsCount: affectedMessagesData.ptsCount)])
                     }
+                    ChitgramGhostReads.sent(accountPeerId: account.peerId, peerId: peerId, maxId: maxId) // Chitgram
                 }
                 return .complete()
             }

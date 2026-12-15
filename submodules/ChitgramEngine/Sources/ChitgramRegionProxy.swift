@@ -33,6 +33,11 @@ public enum ChitgramRegionProxy {
     private static let endpointPreference = "chatgram_region_proxy_endpoint"
     private static let backoffPreference = "chatgram_region_proxy_backoff_until"
     private static let instancePreference = "chatgram_firebase_instance_id"
+    /// The region list of the last answer, so the next launch knows at once whether this phone is in one of them.
+    private static let regionsSeenPreference = "chatgram_region_proxy_regions_seen"
+
+    /// How long a phone outside those regions waits before it asks the console.
+    private static let startDelay: Double = 8.0
 
     private static let watchdogDelay: Double = 30.0
     private static let backoffSeconds: Double = 60 * 60
@@ -75,6 +80,22 @@ public enum ChitgramRegionProxy {
             return
         }
         self.running = true
+        // Only a phone in a region of the list needs this before it can connect; everywhere else the app starts first
+        // (Android 1.0.17).
+        let delay = self.isInRegion(self.defaults.string(forKey: self.regionsSeenPreference) ?? "ru") ? 0.0 : self.startDelay
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: {
+            self.connect(sharedContext: sharedContext, projectId: projectId, apiKey: apiKey, appId: appId)
+        })
+    }
+
+    /// Whether this phone is in one of the regions of the console's list ("ru" when the list is empty).
+    private static func isInRegion(_ list: String) -> Bool {
+        let regions = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+        let zone = TimeZone.current.identifier
+        return (regions.isEmpty ? ["ru"] : regions).contains(where: { self.regionTimeZones[$0]?.contains(zone) ?? false })
+    }
+
+    private static func connect(sharedContext: SharedAccountContext, projectId: String, apiKey: String, appId: String) {
         let accountManager = sharedContext.accountManager
         let _ = (accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
         |> take(1)
@@ -157,10 +178,9 @@ public enum ChitgramRegionProxy {
             self.running = false
             return
         }
-        let regions = (entries[self.regionsKey] ?? "ru").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
-        let zone = TimeZone.current.identifier
-        let inRegion = (regions.isEmpty ? ["ru"] : regions).contains(where: { self.regionTimeZones[$0]?.contains(zone) ?? false })
-        if !inRegion {
+        let regions = entries[self.regionsKey] ?? "ru"
+        self.defaults.set(regions, forKey: self.regionsSeenPreference)
+        if !self.isInRegion(regions) {
             self.kill(sharedContext: sharedContext, backoff: false)
             return
         }

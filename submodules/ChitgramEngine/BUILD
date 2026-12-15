@@ -20,6 +20,9 @@ swift_library(
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/AccountContext:AccountContext",
         "//submodules/LocalizedPeerData:LocalizedPeerData",
+        "//submodules/TelegramUIPreferences:TelegramUIPreferences",
+        # The keyword watch leaves chats of the secret folder out of its notifications.
+        "//submodules/Novagram/SecretVault:NovagramSecretVault",
     ],
     visibility = [
         "//visibility:public",

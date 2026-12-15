@@ -23,6 +23,8 @@ public final class ChitgramKeywords {
     private static let hitsKey = "chitgram_keyword_hits"
 
     private let lock = NSLock()
+    /// The stored words and what they look like to `match`: folded once, not again for every message.
+    private var watched: (stored: String, words: [(word: String, needle: String)])?
 
     private init() {
     }
@@ -102,8 +104,29 @@ public final class ChitgramKeywords {
         guard !text.isEmpty else {
             return nil
         }
+        let words = self.watchedWords()
+        if words.isEmpty {
+            return nil
+        }
         let haystack = ChitgramKeywords.normalise(text)
-        return self.words.first(where: { haystack.contains(ChitgramKeywords.normalise($0)) })
+        return words.first(where: { haystack.contains($0.needle) })?.word
+    }
+
+    private func watchedWords() -> [(word: String, needle: String)] {
+        let stored = self.defaults.string(forKey: ChitgramKeywords.wordsKey) ?? ""
+        self.lock.lock()
+        defer {
+            self.lock.unlock()
+        }
+        if let watched = self.watched, watched.stored == stored {
+            return watched.words
+        }
+        let typed: [String] = stored.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+        let words: [(word: String, needle: String)] = typed.map { word in
+            return (word: word, needle: ChitgramKeywords.normalise(word))
+        }
+        self.watched = (stored: stored, words: words)
+        return words
     }
 
     /// Found messages, newest first.
